@@ -1,0 +1,36 @@
+# ==== Dependency (di-generate ulang dari composer.json / package.json) ====
+/vendor
+/node_modules
+
+# ==== Environment & kredensial sensitif ====
+.env
+.env.backup
+.env.production
+/auth.json
+
+# ==== Hasil build / cache Laravel (otomatis dibuat ulang) ====
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/bootstrap/cache/*.php
+.phpunit.result.cache
+/.phpunit.cache
+
+# ==== Log & file sistem ====
+*.log
+Thumbs.db
+.DS_Store
+
+# ==== Konfigurasi editor / IDE (spesifik per developer) ====
+/.vscode
+/.idea
+/.fleet
+/.nova
+/.zed
+.phpactor.json
+
+# ==== File environment lokal Homestead (kalau pernah dipakai) ====
+Homestead.json
+Homestead.yaml
