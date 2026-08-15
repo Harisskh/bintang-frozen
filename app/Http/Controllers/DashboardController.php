@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Payment;
 use App\Models\Receivable;
 use App\Models\SalesOrder;
-use App\Models\SoItem;
 use App\Models\StockAdjustment;  
 use App\Models\StockIn; 
 
@@ -48,31 +47,12 @@ class DashboardController extends Controller
         $soBerjalan = SalesOrder::with(['customer', 'staf'])
             ->whereIn('status_so', ['menunggu', 'diproses'])
             ->latest('tanggal_so')
-            ->take(10)
-            ->get();
-
-        $grafik7Hari = SalesOrder::where('status_so', 'selesai')
-            ->whereDate('tanggal_so', '>=', now()->subDays(6)->toDateString())
-            ->selectRaw('DATE(tanggal_so) as tanggal, SUM(total_harga) as total')
-            ->groupBy('tanggal')
-            ->orderBy('tanggal')
-            ->get();
-
-        $produkTerlaris = SoItem::query()
-            ->join('sales_orders', 'so_items.so_id', '=', 'sales_orders.id')
-            ->join('products', 'so_items.product_id', '=', 'products.id')
-            ->where('sales_orders.status_so', 'selesai')
-            ->whereDate('sales_orders.tanggal_so', '>=', $awalBulan)
-            ->selectRaw('products.nama_produk, products.satuan, SUM(so_items.jumlah) as total_terjual')
-            ->groupBy('products.id', 'products.nama_produk', 'products.satuan')
-            ->orderByDesc('total_terjual')
             ->take(5)
             ->get();
 
         return view('dashboard.owner', compact(
             'jumlahSoHariIni', 'penjualanBulanIni', 'totalPiutangAktif',
-            'pembayaranMenunggu', 'soBerjalan', 'grafik7Hari', 'produkTerlaris',
-            'barangMasukMenunggu'
+            'pembayaranMenunggu', 'soBerjalan', 'barangMasukMenunggu'
         ));
     }
 

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerHealthCheck();
+        $this->configurePagination();
     }
 
     private function registerHealthCheck(): void
@@ -32,5 +34,10 @@ class AppServiceProvider extends ServiceProvider
             // gagal (misal MySQL down, kredensial salah, dsb).
             DB::connection()->getPdo();
         });
+    }
+
+    private function configurePagination(): void
+    {
+        Paginator::useBootstrapFive();
     }
 }
