@@ -152,29 +152,31 @@
             <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Sales Order Berjalan</h6>
         </div>
         <div class="card-body">
-            <table class="table table-modern align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Nomor SO</th>
-                        <th>Pelanggan</th>
-                        <th>Petugas</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @php $warnaSo = ['menunggu' => 'status-amber', 'diproses' => 'status-blue', 'selesai' => 'status-green']; @endphp
-                    @forelse($soBerjalan as $so)
-                    <tr>
-                        <td><a href="{{ route('sales-order.show', $so) }}" class="so-tag">{{ $so->nomor_so }}</a></td>
-                        <td>{{ $so->customer->nama_toko }}</td>
-                        <td>{{ $so->staf->name }}</td>
-                        <td><span class="status-chip {{ $warnaSo[$so->status_so] }}"><span class="dot"></span>{{ ucfirst($so->status_so) }}</span></td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="4" class="text-center text-muted py-5">Tidak ada SO berjalan.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-modern align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Nomor SO</th>
+                            <th>Pelanggan</th>
+                            <th>Petugas</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @php $warnaSo = ['menunggu' => 'status-amber', 'diproses' => 'status-blue', 'selesai' => 'status-green']; @endphp
+                        @forelse($soBerjalan as $so)
+                        <tr>
+                            <td><a href="{{ route('sales-order.show', $so) }}" class="so-tag">{{ $so->nomor_so }}</a></td>
+                            <td>{{ $so->customer->nama_toko }}</td>
+                            <td>{{ $so->staf->name }}</td>
+                            <td><span class="status-chip {{ $warnaSo[$so->status_so] }}"><span class="dot"></span>{{ ucfirst($so->status_so) }}</span></td>
+                        </tr>
+                        @empty
+                        <tr><td colspan="4" class="text-center text-muted py-5">Tidak ada SO berjalan.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </x-app-layout>

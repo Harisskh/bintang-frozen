@@ -60,47 +60,49 @@
             <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Menunggu Konfirmasi</h5>
         </div>
         <div class="card-body">
-            <table class="table table-modern align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th class="table-row-number">No.</th>
-                        <th>Nomor SO</th>
-                        <th>Pelanggan</th>
-                        <th>Diajukan Oleh</th>
-                        <th class="text-end">Nominal</th>
-                        <th>Metode</th>
-                        <th>Bukti</th>
-                        <th class="text-end">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($pendingPayments as $i => $p)
-                    <tr>
-                        <td class="table-row-number">{{ $i + 1 }}</td>
-                        <td><a href="{{ route('sales-order.show', $p->salesOrder) }}" class="so-tag" target="_blank">{{ $p->salesOrder->nomor_so }}</a></td>
-                        <td>{{ $p->salesOrder->customer->nama_toko }}</td>
-                        <td>{{ $p->pengaju->name }}</td>
-                        <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
-                        <td>{{ ucfirst($p->metode_pembayaran) }}</td>
-                        <td>
-                            @if($p->bukti_transfer)
-                                <a href="{{ Storage::url($p->bukti_transfer) }}" target="_blank" style="color:#1f638b; font-weight:600;">Lihat</a>
-                            @else - @endif
-                        </td>
-                        <td class="text-end">
-                            <div class="d-flex gap-1 justify-content-end">
-                                <form method="POST" action="{{ route('payments.konfirmasi', $p) }}">
-                                    @csrf @method('PATCH')
-                                    <input type="hidden" name="aksi" value="konfirmasi">
-                                    <button type="submit" class="btn btn-sm btn-success">Konfirmasi</button>
-                                </form>
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#tolak{{ $p->id }}">Tolak</button>
-                            </div>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-modern align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="table-row-number">No.</th>
+                            <th>Nomor SO</th>
+                            <th>Pelanggan</th>
+                            <th>Diajukan Oleh</th>
+                            <th class="text-end">Nominal</th>
+                            <th>Metode</th>
+                            <th>Bukti</th>
+                            <th class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($pendingPayments as $i => $p)
+                        <tr>
+                            <td class="table-row-number">{{ $i + 1 }}</td>
+                            <td><a href="{{ route('sales-order.show', $p->salesOrder) }}" class="so-tag" target="_blank">{{ $p->salesOrder->nomor_so }}</a></td>
+                            <td>{{ $p->salesOrder->customer->nama_toko }}</td>
+                            <td>{{ $p->pengaju->name }}</td>
+                            <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
+                            <td>{{ ucfirst($p->metode_pembayaran) }}</td>
+                            <td>
+                                @if($p->bukti_transfer)
+                                    <a href="{{ Storage::url($p->bukti_transfer) }}" target="_blank" style="color:#1f638b; font-weight:600;">Lihat</a>
+                                @else - @endif
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex gap-1 justify-content-end">
+                                    <form method="POST" action="{{ route('payments.konfirmasi', $p) }}">
+                                        @csrf @method('PATCH')
+                                        <input type="hidden" name="aksi" value="konfirmasi">
+                                        <button type="submit" class="btn btn-sm btn-success">Konfirmasi</button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#tolak{{ $p->id }}">Tolak</button>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -256,38 +258,40 @@
             <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Pembayaran Ditolak</h5>
         </div>
         <div class="card-body">
-            <table class="table table-modern align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th class="table-row-number">No.</th>
-                        <th>Nomor SO</th>
-                        <th>Pelanggan</th>
-                        <th>Diajukan Oleh</th>
-                        <th class="text-end">Nominal</th>
-                        <th>Metode</th>
-                        <th>Alasan Ditolak</th>
-                        <th>Ditolak Oleh</th>
-                        <th>Tanggal</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($riwayatDitolak as $p)
-                    <tr>
-                        <td class="table-row-number">{{ $riwayatDitolak->firstItem() + $loop->index }}</td>
-                        <td><span class="so-tag">{{ $p->salesOrder->nomor_so }}</span></td>
-                        <td>{{ $p->salesOrder->customer->nama_toko }}</td>
-                        <td>{{ $p->pengaju->name }}</td>
-                        <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
-                        <td>{{ ucfirst($p->metode_pembayaran) }}</td>
-                        <td class="text-danger small">{{ $p->catatan ?? '-' }}</td>
-                        <td>{{ $p->pengonfirmasi->name ?? '-' }}</td>
-                        <td>{{ $p->tanggal_konfirmasi?->format('d M Y H:i') ?? '-' }}</td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="9" class="text-center text-muted py-5">Belum ada pembayaran yang ditolak.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-modern align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="table-row-number">No.</th>
+                            <th>Nomor SO</th>
+                            <th>Pelanggan</th>
+                            <th>Diajukan Oleh</th>
+                            <th class="text-end">Nominal</th>
+                            <th>Metode</th>
+                            <th>Alasan Ditolak</th>
+                            <th>Ditolak Oleh</th>
+                            <th>Tanggal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($riwayatDitolak as $p)
+                        <tr>
+                            <td class="table-row-number">{{ $riwayatDitolak->firstItem() + $loop->index }}</td>
+                            <td><span class="so-tag">{{ $p->salesOrder->nomor_so }}</span></td>
+                            <td>{{ $p->salesOrder->customer->nama_toko }}</td>
+                            <td>{{ $p->pengaju->name }}</td>
+                            <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
+                            <td>{{ ucfirst($p->metode_pembayaran) }}</td>
+                            <td class="text-danger small">{{ $p->catatan ?? '-' }}</td>
+                            <td>{{ $p->pengonfirmasi->name ?? '-' }}</td>
+                            <td>{{ $p->tanggal_konfirmasi?->format('d M Y H:i') ?? '-' }}</td>
+                        </tr>
+                        @empty
+                        <tr><td colspan="9" class="text-center text-muted py-5">Belum ada pembayaran yang ditolak.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
 
             <div class="d-flex justify-content-between align-items-center mt-3">
                 <span class="text-muted small">

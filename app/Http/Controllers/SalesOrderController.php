@@ -23,7 +23,8 @@ class SalesOrderController extends Controller
         $query = SalesOrder::with(['customer', 'staf'])->withCount('items');
 
         if (auth()->user()->role !== 'owner') {
-            $query->where('assigned_to', auth()->id());
+            $query->where('assigned_to', auth()->id())
+                ->where('status_so', '!=', 'dibatalkan');
         }
 
         if ($request->filled('customer_id')) {
@@ -61,11 +62,8 @@ class SalesOrderController extends Controller
 
     public function batalkan(SalesOrder $salesOrder)
     {
-        $isOwner = auth()->user()->role === 'owner';
-        $isStafDitugaskan = $salesOrder->assigned_to === auth()->id();
-
-        if (!$isOwner && !$isStafDitugaskan) {
-            abort(403, 'Akses ditolak.');
+        if (auth()->user()->role !== 'owner') {
+            abort(403, 'Akses ditolak. Hanya Owner yang berwenang membatalkan sales order.');
         }
 
         if ($salesOrder->status_so !== 'menunggu') {

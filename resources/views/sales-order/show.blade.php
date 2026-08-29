@@ -57,7 +57,7 @@
         $tampilkanCetakFaktur = !$sudahDibatalkan && ($isOwner || ($isStafDitugaskan && $sudahDiambil));
         $sisaBayar = $salesOrder->total_harga - $salesOrder->payments()->where('status_konfirmasi', 'dikonfirmasi')->sum('jumlah_bayar');
         $bisaAjukanPembayaran = !$sudahDibatalkan && $sudahDiambil && $sisaBayar > 0 && $isStafDitugaskan && !$salesOrder->payments()->where('status_konfirmasi', 'menunggu')->exists();
-        $bisaBatalkan = ($isOwner || $isStafDitugaskan) && $salesOrder->status_so === 'menunggu' && !$salesOrder->payments()->exists();
+        $bisaBatalkan = $isOwner && $salesOrder->status_so === 'menunggu' && !$salesOrder->payments()->exists();
         $adaPembayaranMenunggu = $salesOrder->payments()->where('status_konfirmasi', 'menunggu')->exists();
         $warnaStatus = ['menunggu'=>'status-amber','sebagian'=>'status-amber','diproses'=>'status-blue','selesai'=>'status-green','dibatalkan'=>'status-gray','lunas'=>'status-green','dikonfirmasi'=>'status-green','belum_lunas'=>'status-red','ditolak'=>'status-red'];
     @endphp
@@ -167,7 +167,7 @@
 
     <div class="d-flex gap-2 mb-3">
         @if($tampilkanAmbilSO)
-            <form method="POST" action="{{ route('sales-order.ambil-so', $salesOrder) }}" target="_blank">
+            <form method="POST" action="{{ route('sales-order.ambil-so', $salesOrder) }}" target="_blank" id="formAmbilSO">
                 @csrf @method('PATCH')
                 <button type="submit" class="btn-cetak-faktur"><i class="bi bi-box-arrow-in-down"></i> Ambil SO & Cetak Faktur</button>
             </form>
@@ -253,6 +253,24 @@
     </div>
     @endif
 
+    @if($tampilkanAmbilSO)
+    <script>
+        // Form "Ambil SO & Cetak Faktur" buka PDF di tab baru (target="_blank"), jadi tab
+        // halaman ini sendiri tidak ikut reload padahal status_so sudah berubah jadi 'diproses'.
+        // Solusinya: begitu tab ini terlihat aktif lagi (user balik dari tab PDF), baru reload
+        // sekali, biar tombol & alert di halaman ini ikut update sesuai status terbaru.
+        document.getElementById('formAmbilSO')?.addEventListener('submit', function () {
+            const reloadSaatKembali = () => {
+                if (document.visibilityState === 'visible') {
+                    document.removeEventListener('visibilitychange', reloadSaatKembali);
+                    location.reload();
+                }
+            };
+            document.addEventListener('visibilitychange', reloadSaatKembali);
+        });
+    </script>
+    @endif
+
     {{-- FIX: dipisah jadi @if sendiri karena script ini butuh #modalAjukanPembayaran ada di DOM --}}
     @if($bisaAjukanPembayaran)
     <script>
@@ -268,32 +286,34 @@
             <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Pengajuan Pembayaran</h6>
         </div>
         <div class="card-body">
-            <table class="table table-modern align-middle mb-0">
-                <thead>
-                    <tr><th>Tanggal</th><th>Diajukan Oleh</th><th class="text-end">Nominal</th><th>Metode</th><th>Bukti</th><th>Status</th></tr>
-                </thead>
-                <tbody>
-                    @foreach($salesOrder->payments->sortByDesc('created_at') as $p)
-                    <tr>
-                        <td>{{ $p->created_at->format('d M Y H:i') }}</td>
-                        <td>{{ $p->pengaju->name }}</td>
-                        <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
-                        <td>{{ ucfirst($p->metode_pembayaran) }}</td>
-                        <td>
-                            @if($p->bukti_transfer)
-                                <a href="{{ Storage::url($p->bukti_transfer) }}" target="_blank" style="color:#1f638b; font-weight:600;">Lihat</a>
-                            @else - @endif
-                        </td>
-                        <td>
-                            <span class="status-chip {{ $warnaStatus[$p->status_konfirmasi] }}"><span class="dot"></span>{{ ucfirst($p->status_konfirmasi) }}</span>
-                            @if($p->status_konfirmasi === 'ditolak' && $p->catatan)
-                                <div class="text-danger small mt-1">{{ $p->catatan }}</div>
-                            @endif
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-modern align-middle mb-0">
+                    <thead>
+                        <tr><th>Tanggal</th><th>Diajukan Oleh</th><th class="text-end">Nominal</th><th>Metode</th><th>Bukti</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach($salesOrder->payments->sortByDesc('created_at') as $p)
+                        <tr>
+                            <td>{{ $p->created_at->format('d M Y H:i') }}</td>
+                            <td>{{ $p->pengaju->name }}</td>
+                            <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
+                            <td>{{ ucfirst($p->metode_pembayaran) }}</td>
+                            <td>
+                                @if($p->bukti_transfer)
+                                    <a href="{{ Storage::url($p->bukti_transfer) }}" target="_blank" style="color:#1f638b; font-weight:600;">Lihat</a>
+                                @else - @endif
+                            </td>
+                            <td>
+                                <span class="status-chip {{ $warnaStatus[$p->status_konfirmasi] }}"><span class="dot"></span>{{ ucfirst($p->status_konfirmasi) }}</span>
+                                @if($p->status_konfirmasi === 'ditolak' && $p->catatan)
+                                    <div class="text-danger small mt-1">{{ $p->catatan }}</div>
+                                @endif
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
     @endif
@@ -303,27 +323,29 @@
             <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Produk Dipesan</h5>
         </div>
         <div class="card-body">
-            <table class="table table-modern align-middle mb-0">
-                <thead>
-                    <tr><th>Produk</th><th>Jumlah</th><th class="text-end">Harga Satuan</th><th class="text-end">Subtotal</th></tr>
-                </thead>
-                <tbody>
-                    @foreach($salesOrder->items as $item)
-                    <tr>
-                        <td>{{ $item->product->nama_produk }}</td>
-                        <td>{{ $item->jumlah }} {{ $item->product->satuan }}</td>
-                        <td class="text-end">Rp{{ number_format($item->harga_satuan, 0, ',', '.') }}</td>
-                        <td class="text-end fw-semibold">Rp{{ number_format($item->subtotal, 0, ',', '.') }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="3" class="text-end fw-semibold">Total</td>
-                        <td class="text-end fw-bold" style="color:#1f638b; font-size:16px;">Rp{{ number_format($salesOrder->total_harga, 0, ',', '.') }}</td>
-                    </tr>
-                </tfoot>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-modern align-middle mb-0">
+                    <thead>
+                        <tr><th>Produk</th><th>Jumlah</th><th class="text-end">Harga Satuan</th><th class="text-end">Subtotal</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach($salesOrder->items as $item)
+                        <tr>
+                            <td>{{ $item->product->nama_produk }}</td>
+                            <td>{{ $item->jumlah }} {{ $item->product->satuan }}</td>
+                            <td class="text-end">Rp{{ number_format($item->harga_satuan, 0, ',', '.') }}</td>
+                            <td class="text-end fw-semibold">Rp{{ number_format($item->subtotal, 0, ',', '.') }}</td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end fw-semibold">Total</td>
+                            <td class="text-end fw-bold" style="color:#1f638b; font-size:16px;">Rp{{ number_format($salesOrder->total_harga, 0, ',', '.') }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </div>
     </div>
 </x-app-layout>

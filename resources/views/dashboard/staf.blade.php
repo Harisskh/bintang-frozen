@@ -99,8 +99,8 @@
                     <div class="fw-semibold small"><span class="so-tag">{{ $so->nomor_so }}</span> &middot; {{ $so->customer->nama_toko }}</div>
                     <div class="text-muted mt-1" style="font-size:11px;">Kirim {{ $so->tanggal_pengiriman->format('d M Y') }} &middot; belum diambil</div>
                 </div>
-                <form method="POST" action="{{ route('sales-order.ambil-so', $so) }}">
-                    @csrf @method('PATCH')
+                <form method="POST" action="{{ route('sales-order.show', $so) }}">
+                    @csrf @method('GET')
                     <button type="submit" class="btn btn-sm text-white" style="background:#1f638b;">Ambil SO</button>
                 </form>
             </div>

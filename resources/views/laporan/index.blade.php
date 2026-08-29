@@ -126,31 +126,33 @@
             <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Daftar Transaksi</h5>
         </div>
         <div class="card-body">
-            <table class="table table-modern align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th class="table-row-number">No.</th>
-                        <th>Nomor SO</th>
-                        <th>Tanggal</th>
-                        <th>Pelanggan</th>
-                        <th>Metode</th>
-                        <th class="text-end">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($transaksi as $t)
-                    <tr>
-                        <td class="table-row-number">{{ $transaksi->firstItem() + $loop->index }}</td>
-                        <td><span class="so-tag">{{ $t->nomor_so }}</span></td>
-                        <td>{{ $t->tanggal_so->format('d M Y') }}</td>
-                        <td>{{ $t->customer->nama_toko }}</td>
-                        <td><span class="metode-tag">{{ ucfirst($t->metode_pembayaran) }}</span></td>
-                        <td class="text-end fw-semibold" style="color:#1f638b;">Rp{{ number_format($t->total_harga, 0, ',', '.') }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-
+            <div class="table-responsive">
+                <table class="table table-modern align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="table-row-number">No.</th>
+                            <th>Nomor SO</th>
+                            <th>Tanggal</th>
+                            <th>Pelanggan</th>
+                            <th>Metode</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($transaksi as $t)
+                        <tr>
+                            <td class="table-row-number">{{ $transaksi->firstItem() + $loop->index }}</td>
+                            <td><span class="so-tag">{{ $t->nomor_so }}</span></td>
+                            <td>{{ $t->tanggal_so->format('d M Y') }}</td>
+                            <td>{{ $t->customer->nama_toko }}</td>
+                            <td><span class="metode-tag">{{ ucfirst($t->metode_pembayaran) }}</span></td>
+                            <td class="text-end fw-semibold" style="color:#1f638b;">Rp{{ number_format($t->total_harga, 0, ',', '.') }}</td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            
             <div class="d-flex justify-content-between align-items-center mt-3">
                 <span class="text-muted small">
                     Menampilkan {{ $transaksi->firstItem() }}-{{ $transaksi->lastItem() }} dari {{ $transaksi->total() }} transaksi

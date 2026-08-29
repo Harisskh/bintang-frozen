@@ -39,6 +39,14 @@
     .table-modern tbody td{padding:12px 14px;border-bottom:1px solid #F0F2F5;color:#1f2937;font-size:14px;vertical-align:middle}
     .table-modern tbody tr:last-child td{border-bottom:none}
     .table-modern tbody tr:hover td{background:#F7FBFD}
+
+    /* Modal konfirmasi - konsisten dengan modal Hapus Supplier */
+    .confirm-modal .modal-content{border:0;border-radius:14px}
+    .confirm-modal .modal-header{border-bottom:0;padding-bottom:0}
+    .confirm-modal .modal-title{color:#0D3D5E;font-weight:700}
+    .confirm-modal .modal-body{padding-top:8px;color:#475569;font-size:14.5px;line-height:1.5}
+    .confirm-modal .modal-body strong{color:#0D3D5E}
+    .confirm-modal .modal-footer{border-top:0;padding-top:0}
     </style>
 
     <div class="filter-card">
@@ -126,19 +134,16 @@
                                     <a href="{{ route('pengguna.edit', $p) }}" class="btn-icon btn-icon-edit" title="Edit"><i class="bi bi-pencil"></i></a>
 
                                     @if($p->id !== auth()->id())
-                                        <form action="{{ route('pengguna.toggle-status', $p) }}" method="POST"
-                                              onsubmit="return confirm('{{ $p->is_active ? 'Blokir' : 'Izinkan' }} akses login akun ini?')">
-                                            @csrf @method('PATCH')
-                                            <button type="submit" class="btn-icon {{ $p->is_active ? 'btn-icon-warning' : 'btn-icon-success' }}" title="{{ $p->is_active ? 'Blokir Akses' : 'Izinkan Akses' }}">
-                                                <i class="bi {{ $p->is_active ? 'bi-toggle-on' : 'bi-toggle-off' }}"></i>
-                                            </button>
-                                        </form>
+                                        <button type="button" class="btn-icon {{ $p->is_active ? 'btn-icon-warning' : 'btn-icon-success' }}"
+                                                title="{{ $p->is_active ? 'Blokir Akses' : 'Izinkan Akses' }}"
+                                                data-bs-toggle="modal" data-bs-target="#modalToggle{{ $p->id }}">
+                                            <i class="bi {{ $p->is_active ? 'bi-toggle-on' : 'bi-toggle-off' }}"></i>
+                                        </button>
 
-                                        <form action="{{ route('pengguna.destroy', $p) }}" method="POST"
-                                              onsubmit="return confirm('Yakin ingin menghapus/nonaktifkan akun ini?')">
-                                            @csrf @method('DELETE')
-                                            <button type="submit" class="btn-icon btn-icon-delete" title="Hapus"><i class="bi bi-trash"></i></button>
-                                        </form>
+                                        <button type="button" class="btn-icon btn-icon-delete" title="Hapus"
+                                                data-bs-toggle="modal" data-bs-target="#modalHapus{{ $p->id }}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
                                     @endif
                                 </div>
                             </td>
@@ -158,4 +163,63 @@
             </div>
         </div>
     </div>
+
+    {{-- Modal konfirmasi diletakkan di luar <table> supaya tidak ke-clip oleh .table-responsive
+         dan tetap valid secara struktur HTML --}}
+    @foreach($pengguna as $p)
+        @if($p->id !== auth()->id())
+        <div class="modal fade confirm-modal" id="modalToggle{{ $p->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">{{ $p->is_active ? 'Blokir Akses Login' : 'Izinkan Akses Login' }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        @if($p->is_active)
+                            Yakin ingin memblokir akses login untuk <strong>{{ $p->name }}</strong> ({{ $p->username }})?
+                            Pengguna ini tidak akan bisa login ke sistem sampai diizinkan kembali.
+                        @else
+                            Yakin ingin mengizinkan kembali akses login untuk <strong>{{ $p->name }}</strong> ({{ $p->username }})?
+                        @endif
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <form action="{{ route('pengguna.toggle-status', $p) }}" method="POST" class="m-0">
+                            @csrf @method('PATCH')
+                            <button type="submit" class="btn text-white" style="background:{{ $p->is_active ? '#D97706' : '#16A34A' }};">
+                                <i class="bi {{ $p->is_active ? 'bi-toggle-off' : 'bi-toggle-on' }}"></i>
+                                {{ $p->is_active ? 'Blokir' : 'Izinkan' }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade confirm-modal" id="modalHapus{{ $p->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Hapus Pengguna</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        Yakin ingin menghapus/menonaktifkan akun <strong>{{ $p->name }}</strong> ({{ $p->username }})?
+                        Pengguna ini akan kehilangan akses ke sistem.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <form action="{{ route('pengguna.destroy', $p) }}" method="POST" class="m-0">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="btn text-white" style="background:#DC2626;">
+                                <i class="bi bi-trash"></i> Hapus
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+    @endforeach
 </x-app-layout>

@@ -5,11 +5,14 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="Unit">
-            <directory>tests/Unit</directory>
+        <testsuite name="BlackBox">
+            <directory>tests/Feature/BlackBox</directory>
         </testsuite>
-        <testsuite name="Feature">
-            <directory>tests/Feature</directory>
+        <testsuite name="Security">
+            <directory>tests/Feature/Security</directory>
+        </testsuite>
+        <testsuite name="WhiteBox">
+            <directory>tests/Feature/WhiteBox</directory>
         </testsuite>
     </testsuites>
     <source>
