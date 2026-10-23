@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class ProdukController extends Controller
 {
+    /** Daftar produk dengan pencarian, filter kategori, dan harga beli terakhir. */
     public function index(Request $request)
     {
         $query = Product::query();
@@ -19,7 +20,6 @@ class ProdukController extends Controller
         if ($request->filled('cari')) {
             $query->where('nama_produk', 'like', '%' . $request->cari . '%');
         }
-
         if ($request->filled('kategori')) {
             $query->where('kategori', $request->kategori);
         }
@@ -27,8 +27,7 @@ class ProdukController extends Controller
         $produk = $query->orderBy('nama_produk')->paginate(10)->withQueryString();
         $daftarKategori = Product::distinct()->pluck('kategori');
 
-        // Harga beli terakhir cuma dihitung untuk produk yang ada di HALAMAN INI,
-        // supaya tetap cepat walau katalog produk sudah ratusan.
+        // harga beli terakhir hanya dihitung untuk produk di halaman ini, supaya tetap cepat walau katalog ratusan produk
         $hargaBeliTerakhir = DB::table('stock_in_items')
             ->join('stock_ins', 'stock_ins.id', '=', 'stock_in_items.stock_in_id')
             ->whereIn('stock_in_items.product_id', $produk->pluck('id'))
@@ -41,12 +40,14 @@ class ProdukController extends Controller
         return view('produk.index', compact('produk', 'daftarKategori', 'hargaBeliTerakhir'));
     }
 
+    /** Form tambah produk. */
     public function create()
     {
         $daftarKategori = Product::select('kategori')->distinct()->orderBy('kategori')->pluck('kategori');
         return view('produk.create', compact('daftarKategori'));
     }
 
+    /** Simpan produk baru. */
     public function store(StoreProductRequest $request)
     {
         $produk = Product::create($request->validated());
@@ -56,12 +57,14 @@ class ProdukController extends Controller
         return redirect()->route('produk.index')->with('success', 'Produk berhasil ditambahkan.');
     }
 
+    /** Form ubah produk. */
     public function edit(Product $produk)
     {
         $daftarKategori = Product::select('kategori')->distinct()->orderBy('kategori')->pluck('kategori');
         return view('produk.edit', compact('produk', 'daftarKategori'));
     }
 
+    /** Simpan perubahan produk; bila harga jual berubah, harga khusus terkait disesuaikan agar selisihnya (diskon) tetap sama. */
     public function update(UpdateProductRequest $request, Product $produk)
     {
         $hargaLama = $produk->harga_default;
@@ -71,14 +74,10 @@ class ProdukController extends Controller
 
         ActivityLog::catat('Produk', 'Ubah', "Memperbarui data produk {$produk->nama_produk}", $produk->id);
 
-        // Kalau harga jual berubah, sesuaikan semua harga khusus pelanggan yang terkait
-        // produk ini supaya SELISIHNYA (diskon) tetap sama persis kayak sebelumnya.
         if ($hargaBaru != $hargaLama) {
             $adaYangDisesuaikan = false;
 
-            $hargaKhususTerkait = CustomerPrice::where('product_id', $produk->id)->get();
-
-            foreach ($hargaKhususTerkait as $cp) {
+            foreach (CustomerPrice::where('product_id', $produk->id)->get() as $cp) {
                 $selisih = $hargaLama - $cp->harga_khusus;
                 $hargaKhususBaru = max(1, $hargaBaru - $selisih);
 
@@ -96,6 +95,7 @@ class ProdukController extends Controller
         return redirect()->route('produk.index')->with('success', 'Produk berhasil diperbarui.');
     }
 
+    /** Hapus produk; ditolak bila sudah punya riwayat transaksi. */
     public function destroy(Product $produk)
     {
         $punyaRiwayat = DB::table('so_items')->where('product_id', $produk->id)->exists()
@@ -105,11 +105,8 @@ class ProdukController extends Controller
             return back()->with('error', 'Produk tidak dapat dihapus karena memiliki riwayat transaksi.');
         }
 
-        $nama = $produk->nama_produk;
-        $id = $produk->id;
         $produk->delete();
-
-        ActivityLog::catat('Produk', 'Hapus', "Menghapus produk {$nama}", $id);
+        ActivityLog::catat('Produk', 'Hapus', "Menghapus produk {$produk->nama_produk}", $produk->id);
 
         return back()->with('success', 'Produk berhasil dihapus.');
     }

@@ -4,12 +4,10 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validasi tambah produk. */
 class StoreProductRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
+    public function authorize(): bool { return true; }
 
     public function rules(): array
     {
@@ -18,7 +16,7 @@ class StoreProductRequest extends FormRequest
             'kategori' => ['required', 'string', 'max:100'],
             'satuan' => ['required', 'in:dus,ball,karung'],
             'isi_per_satuan' => ['required', 'integer', 'min:1'],
-            'harga_default' => ['required', 'integer', 'min:1', 'max:999999'],
+            'harga_default' => ['required', 'integer', 'min:1', 'max:9999999'],
         ];
     }
 
@@ -36,7 +34,7 @@ class StoreProductRequest extends FormRequest
             'harga_default.required' => 'Harga wajib diisi.',
             'harga_default.integer' => 'Harga harus berupa angka.',
             'harga_default.min' => 'Harga minimal Rp1.',
-            'harga_default.max' => 'Harga maksimal Rp999.999.',
+            'harga_default.max' => 'Harga maksimal Rp9.999.999.',
         ];
     }
 }

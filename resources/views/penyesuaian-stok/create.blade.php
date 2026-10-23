@@ -1,7 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="fw-bold mb-0" style="color:#0D3D5E;">Buat Penyesuaian Stok</h2>
-    </x-slot>
+    <x-slot name="header"><h2 class="fw-bold mb-0" style="color:#0D3D5E;">Buat Penyesuaian Stok</h2></x-slot>
 
     <x-back-button route="penyesuaian-stok.index" />
 
@@ -31,7 +29,7 @@
     </style>
 
     <div class="row g-3">
-        {{-- Kolom kiri: Pratinjau --}}
+        {{-- kolom kiri: pratinjau stok sebelum/sesudah (diisi lewat JS) --}}
         <div class="col-md-4">
             <div class="card border-0 shadow-sm" style="position:sticky; top:16px;">
                 <div class="card-body">
@@ -42,15 +40,9 @@
                         <div class="preview-produk-value mb-1" id="preview-produk">-</div>
 
                         <div class="preview-flow">
-                            <div class="preview-flow-item">
-                                <div class="preview-label">Stok Sekarang</div>
-                                <div class="preview-flow-value" id="preview-sebelum">-</div>
-                            </div>
+                            <div class="preview-flow-item"><div class="preview-label">Stok Sekarang</div> <div class="preview-flow-value" id="preview-sebelum">-</div></div>
                             <i class="bi bi-arrow-right-short preview-flow-arrow"></i>
-                            <div class="preview-flow-item">
-                                <div class="preview-label">Stok Setelah</div>
-                                <div class="preview-flow-value" id="preview-sesudah">-</div>
-                            </div>
+                            <div class="preview-flow-item"><div class="preview-label">Stok Setelah</div> <div class="preview-flow-value" id="preview-sesudah">-</div></div>
                         </div>
 
                         <div class="preview-delta" id="preview-delta-wrap">
@@ -62,7 +54,7 @@
             </div>
         </div>
 
-        {{-- Kolom kanan: Form --}}
+        {{-- kolom kanan: form penyesuaian --}}
         <div class="col-md-8">
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4">
@@ -76,9 +68,7 @@
                             <select name="product_id" id="product-select" class="form-select @error('product_id') is-invalid @enderror">
                                 <option value="">-- Pilih Produk --</option>
                                 @foreach($produk as $p)
-                                    <option value="{{ $p->id }}" data-nama="{{ $p->nama_tampil }}" data-stok="{{ $p->stok }}" data-satuan="{{ $p->satuan }}" {{ old('product_id') == $p->id ? 'selected' : '' }}>
-                                        {{ $p->nama_tampil }}
-                                    </option>
+                                    <option value="{{ $p->id }}" data-nama="{{ $p->nama_tampil }}" data-stok="{{ $p->stok }}" data-satuan="{{ $p->satuan }}" {{ old('product_id') == $p->id ? 'selected' : '' }}>{{ $p->nama_tampil }}</option>
                                 @endforeach
                             </select>
                             @error('product_id') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
@@ -87,17 +77,11 @@
                         <div class="mb-3">
                             <label class="form-label fw-semibold d-block">Jenis Penyesuaian</label>
                             <div class="jenis-toggle">
-                                <input type="radio" name="jenis_penyesuaian" value="pengurangan" id="jenis-kurang" class="jenis-toggle-input"
-                                       {{ old('jenis_penyesuaian', 'pengurangan') === 'pengurangan' ? 'checked' : '' }}>
-                                <label for="jenis-kurang" class="jenis-toggle-label jenis-toggle-red">
-                                    <i class="bi bi-dash-circle"></i> Pengurangan
-                                </label>
+                                <input type="radio" name="jenis_penyesuaian" value="pengurangan" id="jenis-kurang" class="jenis-toggle-input" {{ old('jenis_penyesuaian', 'pengurangan') === 'pengurangan' ? 'checked' : '' }}>
+                                <label for="jenis-kurang" class="jenis-toggle-label jenis-toggle-red"><i class="bi bi-dash-circle"></i> Pengurangan</label>
 
-                                <input type="radio" name="jenis_penyesuaian" value="penambahan" id="jenis-tambah" class="jenis-toggle-input"
-                                       {{ old('jenis_penyesuaian') === 'penambahan' ? 'checked' : '' }}>
-                                <label for="jenis-tambah" class="jenis-toggle-label jenis-toggle-green">
-                                    <i class="bi bi-plus-circle"></i> Penambahan
-                                </label>
+                                <input type="radio" name="jenis_penyesuaian" value="penambahan" id="jenis-tambah" class="jenis-toggle-input" {{ old('jenis_penyesuaian') === 'penambahan' ? 'checked' : '' }}>
+                                <label for="jenis-tambah" class="jenis-toggle-label jenis-toggle-green"><i class="bi bi-plus-circle"></i> Penambahan</label>
                             </div>
                             @error('jenis_penyesuaian') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                         </div>
@@ -132,16 +116,12 @@
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label fw-semibold">
-                                Keterangan <span class="text-muted fw-normal small" id="keterangan-optional-tag">(opsional)</span>
-                            </label>
+                            <label class="form-label fw-semibold">Keterangan <span class="text-muted fw-normal small" id="keterangan-optional-tag">(opsional)</span></label>
                             <textarea name="alasan_penyesuaian" id="keterangan-input" class="form-control @error('alasan_penyesuaian') is-invalid @enderror" rows="2" placeholder="Contoh: sample dicoba calon pelanggan, kemasan sobek, dll.">{{ old('alasan_penyesuaian') }}</textarea>
                             @error('alasan_penyesuaian') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
 
-                        <button type="submit" class="btn w-100 text-white d-flex align-items-center justify-content-center gap-2" style="background:#1f638b;">
-                            <i class="bi bi-check2-circle"></i> Simpan Penyesuaian
-                        </button>
+                        <button type="submit" class="btn w-100 text-white d-flex align-items-center justify-content-center gap-2" style="background:#1f638b;"><i class="bi bi-check2-circle"></i> Simpan Penyesuaian</button>
                     </form>
                 </div>
             </div>
@@ -150,13 +130,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
     <script>
-        new Choices(document.getElementById('product-select'), {
-            searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true,
-        });
-
-        new Choices(document.getElementById('kategori-select'), {
-            searchEnabled: false, itemSelectText: '', shouldSort: false, placeholder: true,
-        });
+        // dropdown produk (dengan pencarian) dan kategori alasan (tanpa pencarian)
+        const buatChoices = (id, cari) => new Choices(document.getElementById(id), { searchEnabled: cari, itemSelectText: '', shouldSort: false, placeholder: true });
+        buatChoices('product-select', true);
+        buatChoices('kategori-select', false);
 
         const productSelect = document.getElementById('product-select');
         const jumlahInput = document.getElementById('jumlah-input');
@@ -175,25 +152,19 @@
         const previewSesudah = document.getElementById('preview-sesudah');
         const previewDeltaWrap = document.getElementById('preview-delta-wrap');
 
-        function isPengurangan() {
-            return jenisKurang.checked;
-        }
+        function isPengurangan() { return jenisKurang.checked; }
 
+        // ganti teks label sesuai jenis penyesuaian (dikurangi / ditambahkan)
         function updateLabels() {
-            if (isPengurangan()) {
-                jumlahLabel.textContent = 'Jumlah Dikurangi';
-                previewLabelJumlah.textContent = 'Dikurangi';
-            } else {
-                jumlahLabel.textContent = 'Jumlah Ditambahkan';
-                previewLabelJumlah.textContent = 'Ditambahkan';
-            }
+            jumlahLabel.textContent = isPengurangan() ? 'Jumlah Dikurangi' : 'Jumlah Ditambahkan';
+            previewLabelJumlah.textContent = isPengurangan() ? 'Dikurangi' : 'Ditambahkan';
         }
 
+        // hitung dan tampilkan pratinjau stok sekarang -> stok setelah penyesuaian
         function updatePreview() {
             updateLabels();
 
-            // Choices.js gak pernah dipanggil setChoices() di sini, jadi elemen <option>
-            // asli beserta data-attribute-nya tetap utuh dan bisa dibaca langsung.
+            // <option> asli tetap utuh (setChoices() tidak dipakai), jadi data-attribute bisa dibaca langsung
             const opt = productSelect.options[productSelect.selectedIndex];
             const stok = parseInt(opt?.dataset?.stok);
             const satuan = opt?.dataset?.satuan || '';
@@ -219,9 +190,8 @@
             previewSesudah.classList.toggle('preview-flow-value-negative', sesudah < 0);
         }
 
-        function updateKeteranganTag() {
-            keteranganTag.style.display = kategoriSelect.value === 'lainnya' ? 'none' : 'inline';
-        }
+        // tag "(opsional)" disembunyikan bila kategori alasan = Lainnya (keterangan jadi wajib)
+        function updateKeteranganTag() { keteranganTag.style.display = kategoriSelect.value === 'lainnya' ? 'none' : 'inline'; }
 
         productSelect.addEventListener('change', updatePreview);
         jumlahInput.addEventListener('input', updatePreview);

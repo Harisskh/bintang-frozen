@@ -1,7 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="fw-bold mb-0" style="color:#0D3D5E;">Detail Sales Order: {{ $salesOrder->nomor_so }}</h2>
-    </x-slot>
+    <x-slot name="header"><h2 class="fw-bold mb-0" style="color:#0D3D5E;">Detail Sales Order: {{ $salesOrder->nomor_so }}</h2></x-slot>
 
     <x-back-button route="sales-order.index" />
 
@@ -17,6 +15,7 @@
     .status-chip .dot{width:6px;height:6px;border-radius:50%}
     .status-amber{background:#FEF3E2;color:#B45309} .status-amber .dot{background:#D97706}
     .status-blue{background:#E8F0FE;color:#1D4ED8} .status-blue .dot{background:#2563EB}
+    .status-purple{background:#F3E8FF;color:#7C3AED} .status-purple .dot{background:#9333EA}
     .status-green{background:#E7F6EC;color:#15803D} .status-green .dot{background:#16A34A}
     .status-red{background:#FDECEC;color:#B91C1C} .status-red .dot{background:#DC2626}
     .status-gray{background:#F1F5F9;color:#475569} .status-gray .dot{background:#94A3B8}
@@ -37,6 +36,8 @@
     .btn-cetak-faktur:hover{background:#184f70;color:#fff}
     .btn-ajukan-bayar{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;font-weight:600;font-size:14px;color:#1f638b;background:#EAF3F8;border:1px solid #CFE3EE;border-radius:10px}
     .btn-ajukan-bayar:hover{background:#1f638b;color:#fff}
+    .btn-detail{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;font-size:13px;font-weight:600;color:#1f638b;background:#EAF3F8;border:1px solid #CFE3EE;border-radius:8px;text-decoration:none;transition:background .15s ease,color .15s ease,border-color .15s ease}
+    .btn-detail:hover{background:#1f638b;color:#fff;border-color:#1f638b}
 
     .table-modern{border-collapse:separate;border-spacing:0}
     .table-modern thead th{background:#EAF3F8;color:#1f638b;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #CFE3EE;padding:12px 14px;white-space:nowrap}
@@ -48,66 +49,44 @@
     .table-modern tfoot td{padding:14px;border-top:2px solid #E2EBF3}
     </style>
 
+    {{-- flag hak akses dan kondisi tombol; $warnaStatus = warna chip per status --}}
     @php
         $isOwner = auth()->user()->role === 'owner';
         $isStafDitugaskan = $salesOrder->assigned_to === auth()->id();
         $sudahDibatalkan = $salesOrder->status_so === 'dibatalkan';
-        $sudahDiambil = in_array($salesOrder->status_so, ['diproses', 'selesai']);
+        $sudahDiambil = in_array($salesOrder->status_so, ['diproses', 'diterima', 'selesai']);
         $tampilkanAmbilSO = !$isOwner && $isStafDitugaskan && $salesOrder->status_so === 'menunggu';
         $tampilkanCetakFaktur = !$sudahDibatalkan && ($isOwner || ($isStafDitugaskan && $sudahDiambil));
         $sisaBayar = $salesOrder->total_harga - $salesOrder->payments()->where('status_konfirmasi', 'dikonfirmasi')->sum('jumlah_bayar');
-        $bisaAjukanPembayaran = !$sudahDibatalkan && $sudahDiambil && $sisaBayar > 0 && $isStafDitugaskan && !$salesOrder->payments()->where('status_konfirmasi', 'menunggu')->exists();
-        $bisaBatalkan = $isOwner && $salesOrder->status_so === 'menunggu' && !$salesOrder->payments()->exists();
         $adaPembayaranMenunggu = $salesOrder->payments()->where('status_konfirmasi', 'menunggu')->exists();
-        $warnaStatus = ['menunggu'=>'status-amber','sebagian'=>'status-amber','diproses'=>'status-blue','selesai'=>'status-green','dibatalkan'=>'status-gray','lunas'=>'status-green','dikonfirmasi'=>'status-green','belum_lunas'=>'status-red','ditolak'=>'status-red'];
+        // Owner ikut boleh mengajukan pembayaran (misal customer bayar langsung ke Owner), bukan cuma staf yang di-assign.
+        $bisaAjukanPembayaran = !$sudahDibatalkan && $sudahDiambil && $sisaBayar > 0 && ($isStafDitugaskan || $isOwner) && !$adaPembayaranMenunggu;
+        $bisaBatalkan = $isOwner && $salesOrder->status_so === 'menunggu' && !$salesOrder->payments()->exists();
+        $warnaStatus = ['menunggu'=>'status-amber','sebagian'=>'status-amber','diproses'=>'status-blue','diterima'=>'status-purple','selesai'=>'status-green','dibatalkan'=>'status-gray','lunas'=>'status-green','dikonfirmasi'=>'status-green','belum_lunas'=>'status-red','ditolak'=>'status-red'];
     @endphp
 
+    {{-- informasi customer dan informasi order --}}
     <div class="row g-3 mb-3">
         <div class="col-md-6">
             <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 pt-3">
-                    <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Informasi Customer</h6>
-                </div>
+                <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Informasi Customer</h6></div>
                 <div class="card-body">
-                    <div class="info-item mb-3">
-                        <div class="label">Customer</div>
-                        <div class="value">{{ $salesOrder->customer->nama_toko }}</div>
-                    </div>
-                    <div class="info-item mb-3">
-                        <div class="label">No. HP</div>
-                        <div class="value">{{ $salesOrder->customer->no_hp }}</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="label">Alamat</div>
-                        <div class="value">{{ $salesOrder->customer->alamat ?? '-' }}</div>
-                    </div>
+                    <div class="info-item mb-3"><div class="label">Customer</div><div class="value">{{ $salesOrder->customer->nama_toko }}</div></div>
+                    <div class="info-item mb-3"><div class="label">No. HP</div><div class="value">{{ $salesOrder->customer->no_hp }}</div></div>
+                    <div class="info-item"><div class="label">Alamat</div><div class="value">{{ $salesOrder->customer->alamat ?? '-' }}</div></div>
                 </div>
             </div>
         </div>
 
         <div class="col-md-6">
             <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 pt-3">
-                    <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Informasi Order</h6>
-                </div>
+                <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Informasi Order</h6></div>
                 <div class="card-body">
                     <div class="order-info-grid">
-                        <div class="info-item">
-                            <div class="label">Tanggal SO</div>
-                            <div class="value">{{ $salesOrder->tanggal_so->format('d M Y') }}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="label">Tanggal Pengiriman</div>
-                            <div class="value">{{ $salesOrder->tanggal_pengiriman->format('d M Y') }}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="label">Dibuat Oleh</div>
-                            <div class="value">{{ $salesOrder->pembuat->name }}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="label">Petugas Ditugaskan</div>
-                            <div class="value">{{ $salesOrder->staf->name }}</div>
-                        </div>
+                        <div class="info-item"><div class="label">Tanggal SO</div><div class="value">{{ $salesOrder->tanggal_so->format('d M Y') }}</div></div>
+                        <div class="info-item"><div class="label">Tanggal Pengiriman</div><div class="value">{{ $salesOrder->tanggal_pengiriman->format('d M Y') }}</div></div>
+                        <div class="info-item"><div class="label">Dibuat Oleh</div><div class="value">{{ $salesOrder->pembuat->name }}</div></div>
+                        <div class="info-item"><div class="label">Petugas Ditugaskan</div><div class="value">{{ $salesOrder->staf->name }}</div></div>
                     </div>
 
                     <div class="order-info-grid-3">
@@ -119,10 +98,7 @@
                             <div class="label">Status Bayar</div>
                             <span class="status-chip {{ $warnaStatus[$salesOrder->status_bayar] }}"><span class="dot"></span>{{ ucfirst(str_replace('_',' ',$salesOrder->status_bayar)) }}</span>
                         </div>
-                        <div class="info-item">
-                            <div class="label">Metode</div>
-                            <div class="value">{{ $salesOrder->metode_pembayaran ? ucfirst($salesOrder->metode_pembayaran) : '- Belum ada -' }}</div>
-                        </div>
+                        <div class="info-item"><div class="label">Metode</div><div class="value">{{ $salesOrder->metode_pembayaran ? ucfirst($salesOrder->metode_pembayaran) : '- Belum ada -' }}</div></div>
                     </div>
 
                     <div class="total-highlight">
@@ -144,6 +120,7 @@
         </div>
     </div>
 
+    {{-- kotak pemberitahuan sesuai status SO dan pembayaran --}}
     @if($sudahDibatalkan)
     <div class="alert-box mb-3" style="background:#F1F5F9;color:#475569;">
         <i class="bi bi-slash-circle"></i>
@@ -165,6 +142,7 @@
     </div>
     @endif
 
+    {{-- tombol aksi: ambil SO / cetak faktur, batalkan SO, ajukan pembayaran --}}
     <div class="d-flex gap-2 mb-3">
         @if($tampilkanAmbilSO)
             <form method="POST" action="{{ route('sales-order.ambil-so', $salesOrder) }}" target="_blank" id="formAmbilSO">
@@ -176,9 +154,7 @@
         @endif
 
         @if($bisaBatalkan)
-        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalBatalkanSO">
-            <i class="bi bi-x-circle"></i> Batalkan SO
-        </button>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalBatalkanSO"><i class="bi bi-x-circle"></i> Batalkan SO</button>
         @endif
 
         @if($bisaAjukanPembayaran)
@@ -186,7 +162,7 @@
         @endif
     </div>
 
-    {{-- FIX: modal ini sekarang punya @endif sendiri, gak lagi "menelan" modal Batalkan SO di bawahnya --}}
+    {{-- modal ajukan pembayaran (bukti transfer hanya muncul bila metode = transfer) --}}
     @if($bisaAjukanPembayaran)
     <div class="modal fade" id="modalAjukanPembayaran" tabindex="-1">
         <div class="modal-dialog">
@@ -201,8 +177,9 @@
                         <p class="text-muted small">Sisa yang harus dibayar: <strong>Rp{{ number_format($sisaBayar, 0, ',', '.') }}</strong> (dari total Rp{{ number_format($salesOrder->total_harga, 0, ',', '.') }})</p>
                         <div class="mb-3">
                             <label class="form-label">Nominal Dibayar</label>
-                            <input type="number" name="jumlah_bayar" class="form-control @error('jumlah_bayar') is-invalid @enderror" min="0" max="{{ $sisaBayar }}" value="{{ old('jumlah_bayar') }}" required>
-                            @error('jumlah_bayar') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <input type="text" inputmode="numeric" id="jumlahBayarTampil" class="form-control @error('jumlah_bayar') is-invalid @enderror" placeholder="0" autocomplete="off" value="{{ old('jumlah_bayar') ? number_format((int) old('jumlah_bayar'), 0, ',', '.') : '' }}">
+                            <input type="hidden" name="jumlah_bayar" id="jumlahBayarInput" value="{{ old('jumlah_bayar') }}">
+                            @error('jumlah_bayar') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             <div class="form-text">Kalau kurang dari total, sisanya otomatis masuk piutang.</div>
                         </div>
                         <div class="mb-3">
@@ -229,7 +206,16 @@
     </div>
     @endif
 
-    {{-- FIX: sekarang jadi blok independen, gak ke-nest di dalam $bisaAjukanPembayaran lagi --}}
+    {{-- buka ulang modal bila validasi gagal (form submit biasa, modal tertutup setelah redirect) --}}
+    @if($bisaAjukanPembayaran && ($errors->has('jumlah_bayar') || $errors->has('metode_pembayaran') || $errors->has('bukti_transfer')))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            new bootstrap.Modal(document.getElementById('modalAjukanPembayaran')).show();
+        });
+    </script>
+    @endif
+
+    {{-- modal konfirmasi batalkan SO --}}
     @if($bisaBatalkan)
     <div class="modal fade" id="modalBatalkanSO" tabindex="-1">
         <div class="modal-dialog">
@@ -240,9 +226,7 @@
                         <h5 class="modal-title">Batalkan Sales Order</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
-                    <div class="modal-body">
-                        Yakin ingin membatalkan SO <strong>{{ $salesOrder->nomor_so }}</strong>? Stok produk yang sudah dipesan akan dikembalikan otomatis. Tindakan ini tidak bisa dibatalkan.
-                    </div>
+                    <div class="modal-body">Yakin ingin membatalkan SO <strong>{{ $salesOrder->nomor_so }}</strong>? Stok produk yang sudah dipesan akan dikembalikan otomatis. Tindakan ini tidak bisa dibatalkan.</div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
                         <button type="submit" class="btn btn-danger">Ya, Batalkan SO</button>
@@ -253,12 +237,9 @@
     </div>
     @endif
 
+    {{-- setelah "Ambil SO" (faktur terbuka di tab baru), muat ulang halaman saat user kembali ke tab ini --}}
     @if($tampilkanAmbilSO)
     <script>
-        // Form "Ambil SO & Cetak Faktur" buka PDF di tab baru (target="_blank"), jadi tab
-        // halaman ini sendiri tidak ikut reload padahal status_so sudah berubah jadi 'diproses'.
-        // Solusinya: begitu tab ini terlihat aktif lagi (user balik dari tab PDF), baru reload
-        // sekali, biar tombol & alert di halaman ini ikut update sesuai status terbaru.
         document.getElementById('formAmbilSO')?.addEventListener('submit', function () {
             const reloadSaatKembali = () => {
                 if (document.visibilityState === 'visible') {
@@ -271,25 +252,50 @@
     </script>
     @endif
 
-    {{-- FIX: dipisah jadi @if sendiri karena script ini butuh #modalAjukanPembayaran ada di DOM --}}
     @if($bisaAjukanPembayaran)
     <script>
         document.querySelector('#modalAjukanPembayaran select[name="metode_pembayaran"]').addEventListener('change', function () {
             document.getElementById('wrapperBukti').style.display = this.value === 'transfer' ? 'block' : 'none';
         });
+
+        // Format ribuan saat mengetik nominal: input teks hanya tampilan, yang dikirim ke server input hidden "jumlah_bayar" (angka mentah).
+        (function () {
+            const tampil = document.getElementById('jumlahBayarTampil');
+            const hidden = document.getElementById('jumlahBayarInput');
+
+            function formatRibuan(angka) {
+                return angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            }
+
+            tampil.addEventListener('input', () => {
+                const posisiKursorLama = tampil.selectionStart;
+                const digitSebelumKursor = tampil.value.slice(0, posisiKursorLama).replace(/\D/g, '').length;
+
+                const angkaMentah = tampil.value.replace(/\D/g, '');
+                hidden.value = angkaMentah;
+                tampil.value = angkaMentah ? formatRibuan(angkaMentah) : '';
+
+                let posisiKursorBaru = 0;
+                let hitungDigit = 0;
+                while (posisiKursorBaru < tampil.value.length && hitungDigit < digitSebelumKursor) {
+                    if (/\d/.test(tampil.value[posisiKursorBaru])) hitungDigit++;
+                    posisiKursorBaru++;
+                }
+                tampil.setSelectionRange(posisiKursorBaru, posisiKursorBaru);
+            });
+        })();
     </script>
     @endif
 
+    {{-- riwayat pengajuan pembayaran (terbaru di atas); kwitansi tidak tersedia untuk yang ditolak --}}
     @if($salesOrder->payments->isNotEmpty())
     <div class="card border-0 shadow-sm mb-3">
-        <div class="card-header bg-white border-0 pt-3">
-            <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Pengajuan Pembayaran</h6>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Pengajuan Pembayaran</h6></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-modern align-middle mb-0">
                     <thead>
-                        <tr><th>Tanggal</th><th>Diajukan Oleh</th><th class="text-end">Nominal</th><th>Metode</th><th>Bukti</th><th>Status</th></tr>
+                        <tr><th>Tanggal</th><th>Diajukan Oleh</th><th class="text-end">Nominal</th><th>Metode</th><th>Bukti</th><th>Status</th><th class="text-end">Aksi</th></tr>
                     </thead>
                     <tbody>
                         @foreach($salesOrder->payments->sortByDesc('created_at') as $p)
@@ -309,6 +315,13 @@
                                     <div class="text-danger small mt-1">{{ $p->catatan }}</div>
                                 @endif
                             </td>
+                            <td class="text-end">
+                                @if($p->status_konfirmasi !== 'ditolak')
+                                    <a href="{{ route('payments.cetak-kwitansi', $p) }}" class="btn-detail" target="_blank"><i class="bi bi-receipt"></i> Kwitansi</a>
+                                @else
+                                    <span class="text-muted small">-</span>
+                                @endif
+                            </td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -318,10 +331,9 @@
     </div>
     @endif
 
+    {{-- produk yang dipesan beserta total --}}
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pt-3">
-            <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Produk Dipesan</h5>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h5 class="fw-bold mb-0" style="color:#0D3D5E;">Produk Dipesan</h5></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-modern align-middle mb-0">

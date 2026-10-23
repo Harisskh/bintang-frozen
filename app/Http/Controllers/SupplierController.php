@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class SupplierController extends Controller
 {
+    /** Daftar supplier dengan pencarian nama. */
     public function index(Request $request)
     {
         $query = Supplier::query();
@@ -24,6 +25,7 @@ class SupplierController extends Controller
         return view('supplier.index', compact('supplier'));
     }
 
+    /** Detail supplier beserta harga pasokan terakhir per produk (dari barang masuk yang sudah dikonfirmasi). */
     public function show(Supplier $supplier)
     {
         $riwayatPasokan = DB::table('stock_in_items')
@@ -39,11 +41,10 @@ class SupplierController extends Controller
         return view('supplier.show', compact('supplier', 'riwayatPasokan'));
     }
 
-    public function create()
-    {
-        return view('supplier.create');
-    }
+    /** Form tambah supplier. */
+    public function create() { return view('supplier.create'); }
 
+    /** Simpan supplier baru. */
     public function store(StoreSupplierRequest $request)
     {
         $supplier = Supplier::create($request->validated());
@@ -53,11 +54,10 @@ class SupplierController extends Controller
         return redirect()->route('supplier.index')->with('success', 'Supplier berhasil ditambahkan.');
     }
 
-    public function edit(Supplier $supplier)
-    {
-        return view('supplier.edit', compact('supplier'));
-    }
+    /** Form ubah supplier. */
+    public function edit(Supplier $supplier) { return view('supplier.edit', compact('supplier')); }
 
+    /** Simpan perubahan supplier. */
     public function update(UpdateSupplierRequest $request, Supplier $supplier)
     {
         $supplier->update($request->validated());
@@ -67,20 +67,30 @@ class SupplierController extends Controller
         return redirect()->route('supplier.index')->with('success', 'Supplier berhasil diperbarui.');
     }
 
+    /** Hapus supplier; bila sudah punya riwayat penerimaan barang, hanya dinonaktifkan. */
     public function destroy(Supplier $supplier)
     {
-        $punyaRiwayat = DB::table('stock_ins')->where('supplier_id', $supplier->id)->exists();
+        if (DB::table('stock_ins')->where('supplier_id', $supplier->id)->exists()) {
+            $supplier->update(['is_active' => false]);
+            ActivityLog::catat('Supplier', 'Nonaktifkan', "Menonaktifkan supplier {$supplier->nama_supplier} (gagal dihapus, ada riwayat penerimaan barang)", $supplier->id);
 
-        if ($punyaRiwayat) {
-            return back()->with('error', 'Supplier tidak dapat dihapus karena memiliki riwayat penerimaan barang.');
+            return back()->with('warning', 'Supplier tidak dapat dihapus karena memiliki riwayat penerimaan barang. Data supplier telah dinonaktifkan.');
         }
 
-        $nama = $supplier->nama_supplier;
-        $id = $supplier->id;
         $supplier->delete();
-
-        ActivityLog::catat('Supplier', 'Hapus', "Menghapus supplier {$nama}", $id);
+        ActivityLog::catat('Supplier', 'Hapus', "Menghapus supplier {$supplier->nama_supplier}", $supplier->id);
 
         return back()->with('success', 'Supplier berhasil dihapus.');
+    }
+
+    /** Aktifkan atau nonaktifkan supplier. */
+    public function toggleStatus(Supplier $supplier)
+    {
+        $supplier->update(['is_active' => ! $supplier->is_active]);
+
+        $aktif = $supplier->is_active;
+        ActivityLog::catat('Supplier', $aktif ? 'Aktifkan' : 'Nonaktifkan', ($aktif ? 'Mengaktifkan' : 'Menonaktifkan') . " supplier {$supplier->nama_supplier}", $supplier->id);
+
+        return back()->with('success', $aktif ? 'Supplier berhasil diaktifkan.' : 'Supplier berhasil dinonaktifkan.');
     }
 }

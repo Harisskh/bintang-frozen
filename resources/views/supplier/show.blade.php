@@ -1,7 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="fw-bold mb-0" style="color:#0D3D5E;">Detail Supplier: {{ $supplier->nama_supplier }}</h2>
-    </x-slot>
+    <x-slot name="header"><h2 class="fw-bold mb-0" style="color:#0D3D5E;">Detail Supplier: {{ $supplier->nama_supplier }}</h2></x-slot>
 
     <x-back-button route="supplier.index" />
 
@@ -15,10 +13,9 @@
         .table-modern tbody tr:hover td{background:#F7FBFD}
     </style>
 
+    {{-- riwayat produk yang pernah disuplai (dari Barang Masuk terkonfirmasi) --}}
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pt-3">
-            <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Produk yang Pernah Disuplai</h5>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h5 class="fw-bold mb-0" style="color:#0D3D5E;">Produk yang Pernah Disuplai</h5></div>
         <div class="card-body">
             @if($riwayatPasokan->isEmpty())
                 <div class="text-center text-muted py-5">Belum ada riwayat Barang Masuk terkonfirmasi dari supplier ini.</div>
@@ -26,12 +23,7 @@
                 <div class="table-responsive">
                     <table class="table table-modern align-middle mb-0">
                         <thead>
-                            <tr>
-                                <th class="table-row-number">No.</th>
-                                <th>Produk</th>
-                                <th class="text-end">Harga Terakhir</th>
-                                <th>Terakhir Disuplai</th>
-                            </tr>
+                            <tr><th class="table-row-number">No.</th><th>Produk</th><th class="text-end">Harga Terakhir</th><th>Terakhir Disuplai</th></tr>
                         </thead>
                         <tbody>
                             @foreach($riwayatPasokan as $i => $r)

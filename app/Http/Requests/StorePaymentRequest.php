@@ -5,22 +5,20 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validasi pengajuan pembayaran SO (pembayaran piutang). */
 class StorePaymentRequest extends FormRequest
 {
+    /** Cek hak ajukan pembayaran: SO sudah diambil dan tidak dibatalkan, belum lunas, dan pengaju Owner/petugas yang ditugaskan. */
     public function authorize(): bool
     {
         $so = $this->route('salesOrder');
-
-        if ($so->status_so === 'menunggu') {
+        if (in_array($so->status_so, ['menunggu', 'dibatalkan'])) { // Node 1 Pengajuan Pembayaran Piutang
             return false;
         }
-
-        $sisaBayar = $so->total_harga - $so->payments()->where('status_konfirmasi', 'dikonfirmasi')->sum('jumlah_bayar');
-        if ($sisaBayar <= 0) {
+        if ($this->sisaBayar() <= 0) { // Node 2 Pengajuan Pembayaran Piutang
             return false; // sudah lunas, tidak perlu diajukan lagi
         }
-
-        return $this->user()->role === 'owner' || $so->assigned_to === $this->user()->id;
+        return $this->user()->role === 'owner' || $so->assigned_to === $this->user()->id; // Node 3 Pengajuan pembayaran Piutang
     }
 
     protected function failedAuthorization()
@@ -30,11 +28,8 @@ class StorePaymentRequest extends FormRequest
 
     public function rules(): array
     {
-        $so = $this->route('salesOrder');
-        $sisaBayar = $so->total_harga - $so->payments()->where('status_konfirmasi', 'dikonfirmasi')->sum('jumlah_bayar');
-
         return [
-            'jumlah_bayar' => ['required', 'integer', 'min:1', 'max:' . $sisaBayar],
+            'jumlah_bayar' => ['required', 'integer', 'min:1', 'max:' . $this->sisaBayar()],
             'metode_pembayaran' => ['required', 'in:tunai,transfer'],
             'bukti_transfer' => [
                 Rule::requiredIf($this->metode_pembayaran === 'transfer' && $this->jumlah_bayar > 0),
@@ -45,16 +40,21 @@ class StorePaymentRequest extends FormRequest
 
     public function messages(): array
     {
-        $so = $this->route('salesOrder');
-        $sisaBayar = $so->total_harga - $so->payments()->where('status_konfirmasi', 'dikonfirmasi')->sum('jumlah_bayar');
-
         return [
             'jumlah_bayar.required' => 'Nominal pembayaran wajib diisi.',
-            'jumlah_bayar.max' => 'Nominal tidak boleh melebihi sisa piutang (Rp' . number_format($sisaBayar, 0, ',', '.') . ').',
+            'jumlah_bayar.min' => 'Nominal pembayaran minimal Rp1.',
+            'jumlah_bayar.max' => 'Nominal tidak boleh melebihi sisa piutang (Rp' . number_format($this->sisaBayar(), 0, ',', '.') . ').',
             'metode_pembayaran.required' => 'Metode pembayaran wajib dipilih.',
             'bukti_transfer.required' => 'Bukti transfer wajib diunggah.',
             'bukti_transfer.image' => 'Bukti transfer harus berupa file gambar.',
             'bukti_transfer.max' => 'Ukuran gambar maksimal 2MB.',
         ];
+    }
+
+    /** Sisa piutang SO = total harga dikurangi pembayaran yang sudah dikonfirmasi. */
+    private function sisaBayar()
+    {
+        $so = $this->route('salesOrder');
+        return $so->total_harga - $so->payments()->where('status_konfirmasi', 'dikonfirmasi')->sum('jumlah_bayar');
     }
 }

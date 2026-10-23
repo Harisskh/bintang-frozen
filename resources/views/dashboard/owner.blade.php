@@ -1,9 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header
-            icon="bi-speedometer2"
-            title="Dashboard"
-            description="Ringkasan kondisi operasional Bintang Frozen hari ini." />
+        <x-page-header icon="bi-speedometer2" title="Dashboard" description="Ringkasan kondisi operasional Bintang Frozen hari ini." />
     </x-slot>
 
     @include('layouts.partials.alert')
@@ -34,133 +31,101 @@
     .empty-state span{font-size:13px}
     </style>
 
+    {{-- kartu ringkasan: SO hari ini, penjualan bulan ini, piutang aktif, pembayaran menunggu --}}
     <div class="row g-3 mb-3">
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#E8F0FE;color:#1D4ED8;"><i class="bi bi-cart3"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#1D4ED8;">{{ $jumlahSoHariIni }}</div>
-                    <div class="stat-label">SO Hari Ini</div>
-                </div>
+                <div><div class="stat-value" style="color:#1D4ED8;">{{ $jumlahSoHariIni }}</div> <div class="stat-label">SO Hari Ini</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
-                <div>
-                    <div class="stat-value">Rp{{ number_format($penjualanBulanIni, 0, ',', '.') }}</div>
-                    <div class="stat-label">Penjualan Bulan Ini</div>
-                </div>
+                <div><div class="stat-value">Rp{{ number_format($penjualanBulanIni, 0, ',', '.') }}</div> <div class="stat-label">Penjualan Bulan Ini</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#FDECEC;color:#B91C1C;"><i class="bi bi-wallet2"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#B91C1C;">Rp{{ number_format($totalPiutangAktif, 0, ',', '.') }}</div>
-                    <div class="stat-label">Piutang Aktif</div>
-                </div>
+                <div><div class="stat-value" style="color:#B91C1C;">Rp{{ number_format($totalPiutangAktif, 0, ',', '.') }}</div> <div class="stat-label">Piutang Aktif</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#FEF3E2;color:#B45309;"><i class="bi bi-hourglass-split"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#B45309;">{{ $pembayaranMenunggu->count() }}</div>
-                    <div class="stat-label">Menunggu Konfirmasi</div>
-                </div>
+                <div><div class="stat-value" style="color:#B45309;">{{ $pembayaranMenunggu->count() }}</div> <div class="stat-label">Menunggu Konfirmasi</div></div>
             </div>
         </div>
     </div>
 
+    {{-- pengajuan yang menunggu keputusan Owner: pembayaran dan barang masuk --}}
     <div class="row g-3 mb-3">
         <div class="col-md-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 pt-3">
-                    <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Pembayaran Perlu Diperiksa</h6>
-                </div>
-                <div class="card-body">
-                    @if($pembayaranMenunggu->isEmpty())
-                        <div class="empty-state">
-                            <i class="bi bi-check2-circle"></i>
-                            <span>Tidak ada pembayaran menunggu.</span>
-                        </div>
-                    @else
-                        <table class="table table-modern align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Nomor SO</th>
-                                    <th>Diajukan Oleh</th>
-                                    <th class="text-end">Nominal</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($pembayaranMenunggu as $p)
-                                <tr>
-                                    <td><a href="{{ route('piutang.index') }}" class="so-tag">{{ $p->salesOrder->nomor_so }}</a></td>
-                                    <td>{{ $p->pengaju->name }}</td>
-                                    <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
+            <div class="table-responsive">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Pembayaran Perlu Diperiksa</h6></div>
+                    <div class="card-body">
+                        @if($pembayaranMenunggu->isEmpty())
+                            <div class="empty-state"><i class="bi bi-check2-circle"></i> <span>Tidak ada pembayaran menunggu.</span></div>
+                        @else
+                            <table class="table table-modern align-middle mb-0">
+                                <thead>
+                                    <tr><th>Nomor SO</th><th>Diajukan Oleh</th><th class="text-end">Nominal</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($pembayaranMenunggu as $p)
+                                    <tr>
+                                        <td><a href="{{ route('piutang.index') }}" class="so-tag">{{ $p->salesOrder->nomor_so }}</a></td>
+                                        <td>{{ $p->pengaju->name }}</td>
+                                        <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
 
         <div class="col-md-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 pt-3">
-                    <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Barang Masuk Perlu Diperiksa</h6>
-                </div>
-                <div class="card-body">
-                    @if($barangMasukMenunggu->isEmpty())
-                        <div class="empty-state">
-                            <i class="bi bi-check2-circle"></i>
-                            <span>Tidak ada barang masuk menunggu.</span>
-                        </div>
-                    @else
-                        <table class="table table-modern align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Supplier</th>
-                                    <th>Diajukan Oleh</th>
-                                    <th class="text-end">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($barangMasukMenunggu as $bm)
-                                <tr>
-                                    <td>{{ $bm->supplier->nama_supplier }}</td>
-                                    <td>{{ $bm->user->name }}</td>
-                                    <td class="text-end">
-                                        <a href="{{ route('barang-masuk.show', $bm) }}" class="btn-detail"><i class="bi bi-eye"></i> Detail</a>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
+            <div class="table-responsive">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Barang Masuk Perlu Diperiksa</h6></div>
+                    <div class="card-body">
+                        @if($barangMasukMenunggu->isEmpty())
+                            <div class="empty-state"><i class="bi bi-check2-circle"></i> <span>Tidak ada barang masuk menunggu.</span></div>
+                        @else
+                            <table class="table table-modern align-middle mb-0">
+                                <thead>
+                                    <tr><th>Supplier</th><th>Diajukan Oleh</th><th class="text-end">Aksi</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($barangMasukMenunggu as $bm)
+                                    <tr>
+                                        <td>{{ $bm->supplier->nama_supplier }}</td>
+                                        <td>{{ $bm->user->name }}</td>
+                                        <td class="text-end"><a href="{{ route('barang-masuk.show', $bm) }}" class="btn-detail"><i class="bi bi-eye"></i> Detail</a></td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
+    {{-- SO yang masih berjalan (menunggu / diproses) --}}
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pt-3">
-            <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Sales Order Berjalan</h6>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Sales Order Berjalan</h6></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-modern align-middle mb-0">
                     <thead>
-                        <tr>
-                            <th>Nomor SO</th>
-                            <th>Pelanggan</th>
-                            <th>Petugas</th>
-                            <th>Status</th>
-                        </tr>
+                        <tr><th>Nomor SO</th><th>Pelanggan</th><th>Petugas</th><th>Status</th></tr>
                     </thead>
                     <tbody>
                         @php $warnaSo = ['menunggu' => 'status-amber', 'diproses' => 'status-blue', 'selesai' => 'status-green']; @endphp

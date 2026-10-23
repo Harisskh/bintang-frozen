@@ -2,7 +2,5 @@
 
 namespace App\Http\Controllers;
 
-abstract class Controller
-{
-    //
-}
+/** Kelas dasar semua controller. */
+abstract class Controller {}

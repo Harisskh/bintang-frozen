@@ -24,6 +24,7 @@
     </style>
 </head>
 <body>
+    {{-- kop: nama dan alamat usaha --}}
     <div class="center">
         <div class="company-name">BINTANG FROZEN</div>
         <div class="company-address">Pasar, Kec. Gading Rejo, Kabupaten Pringsewu, Lampung 35372</div>
@@ -31,34 +32,19 @@
 
     <div class="double-line"></div>
 
-    <div class="center">
-        <div class="doc-title">NOTA TITIPAN BARANG</div>
-    </div>
+    <div class="center"><div class="doc-title">NOTA TITIPAN BARANG</div></div>
 
+    {{-- identitas nota --}}
     <table class="info-table">
-        <tr>
-            <td class="info-label">Nomor Nota</td>
-            <td>: {{ $salesOrder->nomor_so }}</td>
-        </tr>
-        <tr>
-            <td class="info-label">Tanggal Penjualan</td>
-            <td>: {{ $salesOrder->tanggal_so->format('d/m/Y') }}</td>
-        </tr>
-        <tr>
-            <td class="info-label">Nama Pelanggan</td>
-            <td>: {{ $salesOrder->customer->nama_toko }}</td>
-        </tr>
+        <tr><td class="info-label">Nomor Nota</td><td>: {{ $salesOrder->nomor_so }}</td></tr>
+        <tr><td class="info-label">Tanggal Penjualan</td><td>: {{ $salesOrder->tanggal_so->format('d/m/Y') }}</td></tr>
+        <tr><td class="info-label">Nama Pelanggan</td><td>: {{ $salesOrder->customer->nama_toko }}</td></tr>
     </table>
 
+    {{-- daftar barang dan total --}}
     <table class="items">
         <thead>
-            <tr>
-                <th>No.</th>
-                <th>Nama Barang</th>
-                <th class="text-right">Harga Barang</th>
-                <th class="text-right">Qty</th>
-                <th class="text-right">Jumlah Bayar</th>
-            </tr>
+            <tr><th>No.</th><th>Nama Barang</th><th class="text-right">Harga Barang</th><th class="text-right">Qty</th><th class="text-right">Jumlah Bayar</th></tr>
         </thead>
         <tbody>
             @foreach($salesOrder->items as $i => $item)
@@ -72,25 +58,15 @@
             @endforeach
         </tbody>
         <tfoot>
-            <tr class="total-row">
-                <td colspan="4" class="text-right">TOTAL JUMLAH BAYAR</td>
-                <td class="text-right">Rp{{ number_format($salesOrder->total_harga, 0, ',', '.') }}</td>
-            </tr>
+            <tr class="total-row"><td colspan="4" class="text-right">TOTAL JUMLAH BAYAR</td><td class="text-right">Rp{{ number_format($salesOrder->total_harga, 0, ',', '.') }}</td></tr>
         </tfoot>
     </table>
 
+    {{-- tanda tangan --}}
     <table class="ttd-table">
-        <tr>
-            <td colspan="2" class="text-right" style="padding-right: 60px;">Hormat Kami,</td>
-        </tr>
-        <tr>
-            <td class="ttd-space"></td>
-            <td class="ttd-space"></td>
-        </tr>
-        <tr>
-            <td>Agen</td>
-            <td>Bintang Frozen</td>
-        </tr>
+        <tr><td colspan="2" class="text-right" style="padding-right: 60px;">Hormat Kami,</td></tr>
+        <tr><td class="ttd-space"></td><td class="ttd-space"></td></tr>
+        <tr><td>Agen</td><td>Bintang Frozen</td></tr>
     </table>
 </body>
 </html>

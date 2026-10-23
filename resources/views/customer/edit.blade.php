@@ -1,7 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="fw-bold mb-0" style="color:#0D3D5E;">Edit Customer</h2>
-    </x-slot>
+    <x-slot name="header"><h2 class="fw-bold mb-0" style="color:#0D3D5E;">Edit Customer</h2></x-slot>
 
     <x-back-button route="customer.index" />
 
@@ -10,6 +8,7 @@
         .form-section-label i{font-size:14px}
     </style>
 
+    {{-- form ubah customer: nama toko, nomor HP, alamat (opsional) --}}
     <div class="card border-0 shadow-sm" style="max-width:560px;">
         <div class="card-body p-4">
             <div class="form-section-label"><i class="bi bi-person-lines-fill"></i> Informasi Pelanggan</div>
@@ -36,9 +35,7 @@
                     @error('alamat') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                 </div>
 
-                <button type="submit" class="btn w-100 text-white d-flex align-items-center justify-content-center gap-2" style="background:#1f638b;">
-                    <i class="bi bi-check2-circle"></i> Perbarui
-                </button>
+                <button type="submit" class="btn w-100 text-white d-flex align-items-center justify-content-center gap-2" style="background:#1f638b;"><i class="bi bi-check2-circle"></i> Perbarui</button>
             </form>
         </div>
     </div>

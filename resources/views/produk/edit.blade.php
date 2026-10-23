@@ -1,7 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="fw-bold mb-0" style="color:#0D3D5E;">Edit Produk</h2>
-    </x-slot>
+    <x-slot name="header"><h2 class="fw-bold mb-0" style="color:#0D3D5E;">Edit Produk</h2></x-slot>
 
     <x-back-button route="produk.index" />
 
@@ -26,18 +24,18 @@
                     @error('nama_produk') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                 </div>
 
+                {{-- kategori: pilih yang ada atau "+ Tambah kategori baru"; nilai akhir dikirim lewat hidden input --}}
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Kategori</label>
-                    @php $kategoriLama = old('kategori', $produk->kategori); @endphp
+                    @php $kategoriLama = old('kategori', $produk->kategori); $kategoriBaru = ! $daftarKategori->contains($kategoriLama); @endphp
                     <select id="kategori-select" class="form-select">
                         @foreach($daftarKategori as $kat)
                             <option value="{{ $kat }}" {{ $kategoriLama === $kat ? 'selected' : '' }}>{{ $kat }}</option>
                         @endforeach
-                        <option value="__baru__" {{ !$daftarKategori->contains($kategoriLama) ? 'selected' : '' }}>+ Tambah kategori baru...</option>
+                        <option value="__baru__" {{ $kategoriBaru ? 'selected' : '' }}>+ Tambah kategori baru...</option>
                     </select>
-                    <div id="kategori-baru-wrapper" class="mt-2" style="display:{{ !$daftarKategori->contains($kategoriLama) ? 'block' : 'none' }};">
-                        <input type="text" id="kategori-baru-input" class="form-control" placeholder="Nama kategori baru"
-                               value="{{ !$daftarKategori->contains($kategoriLama) ? $kategoriLama : '' }}">
+                    <div id="kategori-baru-wrapper" class="mt-2" style="display:{{ $kategoriBaru ? 'block' : 'none' }};">
+                        <input type="text" id="kategori-baru-input" class="form-control" placeholder="Nama kategori baru" value="{{ $kategoriBaru ? $kategoriLama : '' }}">
                     </div>
                     <input type="hidden" name="kategori" id="kategori-real-input" value="{{ $kategoriLama }}">
                     @error('kategori') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
@@ -74,35 +72,28 @@
                     @error('harga_default') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                 </div>
 
-                <button type="submit" class="btn w-100 text-white d-flex align-items-center justify-content-center gap-2" style="background:#1f638b;">
-                    <i class="bi bi-check2-circle"></i> Perbarui
-                </button>
+                <button type="submit" class="btn w-100 text-white d-flex align-items-center justify-content-center gap-2" style="background:#1f638b;"><i class="bi bi-check2-circle"></i> Perbarui</button>
             </form>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
     <script>
-        new Choices(document.getElementById('kategori-select'), {
-            searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true,
-        });
-        new Choices(document.getElementById('satuan-select'), {
-            searchEnabled: false, itemSelectText: '', shouldSort: false, placeholder: true,
-        });
+        // dropdown kategori (dengan pencarian) dan satuan (tanpa pencarian)
+        const buatChoices = (id, cari) => new Choices(document.getElementById(id), { searchEnabled: cari, itemSelectText: '', shouldSort: false, placeholder: true });
+        buatChoices('kategori-select', true);
+        buatChoices('satuan-select', false);
 
         const kategoriSelect = document.getElementById('kategori-select');
         const kategoriBaruWrapper = document.getElementById('kategori-baru-wrapper');
         const kategoriBaruInput = document.getElementById('kategori-baru-input');
         const kategoriRealInput = document.getElementById('kategori-real-input');
 
+        // tampilkan kolom kategori baru bila dipilih, lalu salin nilai akhirnya ke hidden input
         function syncKategori() {
-            if (kategoriSelect.value === '__baru__') {
-                kategoriBaruWrapper.style.display = 'block';
-                kategoriRealInput.value = kategoriBaruInput.value;
-            } else {
-                kategoriBaruWrapper.style.display = 'none';
-                kategoriRealInput.value = kategoriSelect.value;
-            }
+            const baru = kategoriSelect.value === '__baru__';
+            kategoriBaruWrapper.style.display = baru ? 'block' : 'none';
+            kategoriRealInput.value = baru ? kategoriBaruInput.value : kategoriSelect.value;
         }
 
         kategoriSelect.addEventListener('change', syncKategori);

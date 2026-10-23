@@ -1,9 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header
-            icon="bi-speedometer2"
-            title="Dashboard"
-            description="Ringkasan sales order dan pembayaran yang Anda tangani." />
+        <x-page-header icon="bi-speedometer2" title="Dashboard" description="Ringkasan sales order dan pembayaran yang Anda tangani." />
     </x-slot>
 
     @include('layouts.partials.alert')
@@ -34,64 +31,47 @@
     .row-ditolak td:first-child{border-left:3px solid #DC2626}
     </style>
 
-    @php
-        $warnaKonfirmasi = ['menunggu'=>'status-amber','dikonfirmasi'=>'status-green','ditolak'=>'status-red'];
-    @endphp
+    @php $warnaKonfirmasi = ['menunggu'=>'status-amber','dikonfirmasi'=>'status-green','ditolak'=>'status-red']; @endphp
 
+    {{-- kartu ringkasan: SO perlu diambil, diproses, selesai bulan ini, dan barang masuk (staf gudang) / menunggu konfirmasi (lainnya) --}}
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#FEF3E2;color:#B45309;"><i class="bi bi-inbox"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#B45309;">{{ $soPerluDiambil->count() }}</div>
-                    <div class="stat-label">SO Perlu Diambil</div>
-                </div>
+                <div><div class="stat-value" style="color:#B45309;">{{ $soPerluDiambil->count() }}</div> <div class="stat-label">SO Perlu Diambil</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#E8F0FE;color:#1D4ED8;"><i class="bi bi-arrow-repeat"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#1D4ED8;">{{ $soDiproses->count() }}</div>
-                    <div class="stat-label">SO Diproses</div>
-                </div>
+                <div><div class="stat-value" style="color:#1D4ED8;">{{ $soDiproses->count() }}</div> <div class="stat-label">SO Diproses</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#E7F6EC;color:#15803D;"><i class="bi bi-check2-circle"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#15803D;">{{ $soSelesaiBulanIni }}</div>
-                    <div class="stat-label">Selesai Bulan Ini</div>
-                </div>
+                <div><div class="stat-value" style="color:#15803D;">{{ $soSelesaiBulanIni }}</div> <div class="stat-label">Selesai Bulan Ini</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             @if(auth()->user()->role === 'staf_gudang')
             <div class="stat-card">
                 <div class="stat-icon"><i class="bi bi-box-arrow-in-down"></i></div>
-                <div>
-                    <div class="stat-value">{{ $jumlahBarangMasuk }}</div>
-                    <div class="stat-label">Barang Masuk Bulan Ini</div>
-                </div>
+                <div><div class="stat-value">{{ $jumlahBarangMasuk }}</div> <div class="stat-label">Barang Masuk Bulan Ini</div></div>
             </div>
             @else
             <div class="stat-card">
                 <div class="stat-icon" style="background:#FEF3E2;color:#B45309;"><i class="bi bi-hourglass-split"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#B45309;">{{ $menungguKonfirmasi }}</div>
-                    <div class="stat-label">Menunggu Konfirmasi</div>
-                </div>
+                <div><div class="stat-value" style="color:#B45309;">{{ $menungguKonfirmasi }}</div> <div class="stat-label">Menunggu Konfirmasi</div></div>
             </div>
             @endif
         </div>
     </div>
 
+    {{-- SO yang belum diambil --}}
     @if($soPerluDiambil->isNotEmpty())
     <div class="card border-0 shadow-sm mb-3">
-        <div class="card-header bg-white border-0 pt-3">
-            <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Perlu Ditindaklanjuti</h6>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Perlu Ditindaklanjuti</h6></div>
         <div class="card-body">
             @foreach($soPerluDiambil as $so)
             <div class="pending-item">
@@ -109,21 +89,14 @@
     </div>
     @endif
 
+    {{-- SO yang sedang diproses --}}
     <div class="card border-0 shadow-sm mb-3">
-        <div class="card-header bg-white border-0 pt-3">
-            <h6 class="fw-bold mb-0" style="color:#0D3D5E;">SO Sedang Berjalan</h6>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">SO Sedang Berjalan</h6></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-modern align-middle mb-0">
                     <thead>
-                        <tr>
-                            <th>Nomor SO</th>
-                            <th>Pelanggan</th>
-                            <th>Tgl Pengiriman</th>
-                            <th>Status</th>
-                            <th class="text-end">Aksi</th>
-                        </tr>
+                        <tr><th>Nomor SO</th><th>Pelanggan</th><th>Tgl Pengiriman</th><th>Status</th><th class="text-end">Aksi</th></tr>
                     </thead>
                     <tbody>
                         @forelse($soDiproses as $so)
@@ -132,9 +105,7 @@
                             <td>{{ $so->customer->nama_toko }}</td>
                             <td>{{ $so->tanggal_pengiriman->format('d M Y') }}</td>
                             <td><span class="status-chip status-blue"><span class="dot"></span>{{ ucfirst($so->status_so) }}</span></td>
-                            <td class="text-end">
-                                <a href="{{ route('sales-order.show', $so) }}" class="btn-detail"><i class="bi bi-eye"></i> Detail</a>
-                            </td>
+                            <td class="text-end"><a href="{{ route('sales-order.show', $so) }}" class="btn-detail"><i class="bi bi-eye"></i> Detail</a></td>
                         </tr>
                         @empty
                         <tr><td colspan="5" class="text-center text-muted py-5">Tidak ada SO yang sedang berjalan.</td></tr>
@@ -145,34 +116,22 @@
         </div>
     </div>
 
+    {{-- barang masuk terakhir (khusus staf gudang) --}}
     @isset($barangMasukTerakhir)
     <div class="card border-0 shadow-sm mb-3">
-        <div class="card-header bg-white border-0 pt-3">
-            <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Barang Masuk Terakhir</h6>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Barang Masuk Terakhir</h6></div>
         <div class="card-body">
             <table class="table table-modern align-middle mb-0">
                 <thead>
-                    <tr>
-                        <th>Tanggal</th>
-                        <th>Supplier</th>
-                        <th>Status</th>
-                    </tr>
+                    <tr><th>Tanggal</th><th>Supplier</th><th>Status</th></tr>
                 </thead>
                 <tbody>
                     @forelse($barangMasukTerakhir as $bm)
-                    @php
-                        $warnaBm = match($bm->status_konfirmasi) {
-                            'dikonfirmasi' => 'status-green',
-                            'ditolak' => 'status-red',
-                            default => 'status-amber',
-                        };
-                    @endphp
                     <tr class="{{ $bm->status_konfirmasi === 'ditolak' ? 'row-ditolak' : '' }}" style="cursor:pointer;"
                         onclick="window.location='{{ route('barang-masuk.show', $bm) }}'">
                         <td>{{ $bm->tanggal_masuk->format('d M Y') }}</td>
                         <td>{{ $bm->supplier->nama_supplier }}</td>
-                        <td><span class="status-chip {{ $warnaBm }}"><span class="dot"></span>{{ ucfirst($bm->status_konfirmasi) }}</span></td>
+                        <td><span class="status-chip {{ $warnaKonfirmasi[$bm->status_konfirmasi] ?? 'status-amber' }}"><span class="dot"></span>{{ ucfirst($bm->status_konfirmasi) }}</span></td>
                     </tr>
                     @empty
                     <tr><td colspan="3" class="text-center text-muted py-4">Belum ada catatan.</td></tr>
@@ -183,21 +142,14 @@
     </div>
     @endisset
 
+    {{-- status pembayaran yang saya ajukan --}}
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pt-3">
-            <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Status Pembayaran yang Saya Ajukan</h6>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Status Pembayaran yang Saya Ajukan</h6></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-modern align-middle mb-0">
                     <thead>
-                        <tr>
-                            <th>Nomor SO</th>
-                            <th>Tanggal</th>
-                            <th class="text-end">Nominal</th>
-                            <th>Metode</th>
-                            <th>Status</th>
-                        </tr>
+                        <tr><th>Nomor SO</th><th>Tanggal</th><th class="text-end">Nominal</th><th>Metode</th><th>Status</th></tr>
                     </thead>
                     <tbody>
                         @forelse($pembayaranSaya as $p)

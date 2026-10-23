@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 
 class LogAktivitasController extends Controller
 {
+    /** Daftar log aktivitas (khusus Owner) dengan filter pengguna, modul, aksi, dan tanggal. */
     public function index(Request $request)
     {
         if (auth()->user()->role !== 'owner') {
@@ -16,22 +17,14 @@ class LogAktivitasController extends Controller
 
         $query = ActivityLog::with('user');
 
-        if ($request->filled('user_id')) {
-            $query->where('user_id', $request->user_id);
+        foreach (['user_id', 'modul', 'aksi'] as $kolom) {
+            if ($request->filled($kolom)) {
+                $query->where($kolom, $request->input($kolom));
+            }
         }
-
-        if ($request->filled('modul')) {
-            $query->where('modul', $request->modul);
-        }
-
-        if ($request->filled('aksi')) {
-            $query->where('aksi', $request->aksi);
-        }
-
         if ($request->filled('dari')) {
             $query->whereDate('created_at', '>=', $request->dari);
         }
-
         if ($request->filled('sampai')) {
             $query->whereDate('created_at', '<=', $request->sampai);
         }

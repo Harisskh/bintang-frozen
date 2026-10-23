@@ -1,9 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header
-            icon="bi-sliders"
-            title="Penyesuaian Stok"
-            description="Riwayat koreksi stok manual (barang rusak, keperluan toko, atau koreksi selisih)." />
+        <x-page-header icon="bi-sliders" title="Penyesuaian Stok" description="Riwayat koreksi stok manual (barang rusak, keperluan toko, atau koreksi selisih)." />
     </x-slot>
 
     @include('layouts.partials.alert')
@@ -25,6 +22,7 @@
     .table-modern tbody tr:hover td{background:#F7FBFD}
     </style>
 
+    {{-- filter: pencarian nama produk dan rentang tanggal --}}
     <div class="filter-card">
         <form method="GET" action="{{ route('penyesuaian-stok.index') }}" id="filter-form">
             <div class="row g-3">
@@ -32,8 +30,7 @@
                     <label class="filter-label">Pencarian</label>
                     <div class="input-group">
                         <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                        <input type="text" name="cari" value="{{ request('cari') }}"
-                               placeholder="Cari nama produk..." class="form-control border-start-0 border-end-0">
+                        <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari nama produk..." class="form-control border-start-0 border-end-0">
                         <button type="submit" class="btn text-white" style="background:#1f638b;">Cari</button>
                     </div>
                 </div>
@@ -49,27 +46,17 @@
         </form>
     </div>
 
+    {{-- riwayat penyesuaian stok + pagination --}}
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white d-flex justify-content-between align-items-center border-0 pt-3">
             <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Penyesuaian Stok</h5>
-            <a href="{{ route('penyesuaian-stok.create') }}" class="btn text-white" style="background:#1f638b;">
-                <i class="bi bi-plus-lg"></i> Buat Penyesuaian
-            </a>
+            <a href="{{ route('penyesuaian-stok.create') }}" class="btn text-white" style="background:#1f638b;"><i class="bi bi-plus-lg"></i> Buat Penyesuaian</a>
         </div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-modern align-middle mb-0">
                     <thead>
-                        <tr>
-                            <th class="table-row-number">No.</th>
-                            <th>Tanggal</th>
-                            <th>Produk</th>
-                            <th>Jenis</th>
-                            <th>Perubahan</th>
-                            <th>Kategori Alasan</th>
-                            <th>Keterangan</th>
-                            <th>Dicatat Oleh</th>
-                        </tr>
+                        <tr><th class="table-row-number">No.</th><th>Tanggal</th><th>Produk</th><th>Jenis</th><th>Perubahan</th><th>Kategori Alasan</th><th>Keterangan</th><th>Dicatat Oleh</th></tr>
                     </thead>
                     <tbody>
                         @forelse($penyesuaian as $p)
@@ -84,9 +71,7 @@
                                     <span class="jenis-chip jenis-chip-tambah"><span class="dot"></span>Penambahan</span>
                                 @endif
                             </td>
-                            <td class="fw-semibold" style="color:{{ $p->jenis_penyesuaian === 'pengurangan' ? '#B91C1C' : '#15803D' }};">
-                                {{ $p->jenis_penyesuaian === 'pengurangan' ? '-' : '+' }}{{ $p->jumlah }} {{ $p->product->satuan }}
-                            </td>
+                            <td class="fw-semibold" style="color:{{ $p->jenis_penyesuaian === 'pengurangan' ? '#B91C1C' : '#15803D' }};">{{ $p->jenis_penyesuaian === 'pengurangan' ? '-' : '+' }}{{ $p->jumlah }} {{ $p->product->satuan }}</td>
                             <td><span class="kategori-tag">{{ \App\Models\StockAdjustment::labelKategori($p->kategori_alasan) }}</span></td>
                             <td class="text-muted small">{{ $p->alasan_penyesuaian }}</td>
                             <td>{{ $p->user->name }}</td>
@@ -99,9 +84,7 @@
             </div>
 
             <div class="d-flex justify-content-between align-items-center mt-3">
-                <span class="text-muted small">
-                    Menampilkan {{ $penyesuaian->firstItem() ?? 0 }}-{{ $penyesuaian->lastItem() ?? 0 }} dari {{ $penyesuaian->total() }} transaksi
-                </span>
+                <span class="text-muted small">Menampilkan {{ $penyesuaian->firstItem() ?? 0 }}-{{ $penyesuaian->lastItem() ?? 0 }} dari {{ $penyesuaian->total() }} transaksi</span>
                 {{ $penyesuaian->links() }}
             </div>
         </div>

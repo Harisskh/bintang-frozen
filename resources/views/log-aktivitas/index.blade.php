@@ -1,9 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header
-            icon="bi-clock-history"
-            title="Log Aktivitas"
-            description="Riwayat seluruh aktivitas pengguna dalam sistem." />
+        <x-page-header icon="bi-clock-history" title="Log Aktivitas" description="Riwayat seluruh aktivitas pengguna dalam sistem." />
     </x-slot>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
@@ -28,6 +25,7 @@
     .table-modern tbody tr:hover td{background:#F7FBFD}
     </style>
 
+    {{-- warna chip aksi berdasarkan kata kunci: tolak/hapus merah, konfirmasi hijau, buat/ajukan/tambah/ambil biru --}}
     @php
         $warnaAksi = function ($aksi) {
             $a = strtolower($aksi);
@@ -38,6 +36,7 @@
         };
     @endphp
 
+    {{-- filter: pengguna, modul, aksi (select) dan rentang tanggal; otomatis submit saat berubah --}}
     <div class="filter-card">
         <form method="GET" action="{{ route('log-aktivitas.index') }}" id="filter-form">
             <div class="row g-3 mb-3">
@@ -82,22 +81,14 @@
         </form>
     </div>
 
+    {{-- tabel riwayat aktivitas + pagination --}}
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pt-3">
-            <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Aktivitas</h5>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h5 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Aktivitas</h5></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-modern align-middle mb-0">
                     <thead>
-                        <tr>
-                            <th>Waktu</th>
-                            <th>Pengguna</th>
-                            <th>Role</th>
-                            <th>Modul</th>
-                            <th>Aksi</th>
-                            <th>Detail</th>
-                        </tr>
+                        <tr><th>Waktu</th><th>Pengguna</th><th>Role</th><th>Modul</th><th>Aksi</th><th>Detail</th></tr>
                     </thead>
                     <tbody>
                         @forelse($logs as $log)
@@ -117,9 +108,7 @@
             </div>
 
             <div class="d-flex justify-content-between align-items-center mt-3">
-                <span class="text-muted small">
-                    Menampilkan {{ $logs->firstItem() ?? 0 }}-{{ $logs->lastItem() ?? 0 }} dari {{ $logs->total() }} aktivitas
-                </span>
+                <span class="text-muted small">Menampilkan {{ $logs->firstItem() ?? 0 }}-{{ $logs->lastItem() ?? 0 }} dari {{ $logs->total() }} aktivitas</span>
                 {{ $logs->links() }}
             </div>
         </div>
@@ -127,18 +116,11 @@
 
     <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
     <script>
-        new Choices(document.getElementById('user-filter'), {
-            searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true,
+        // 3 dropdown filter: aktifkan pencarian (Choices.js) dan submit form otomatis saat berubah
+        ['user-filter', 'modul-filter', 'aksi-filter'].forEach((id) => {
+            const el = document.getElementById(id);
+            new Choices(el, { searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true });
+            el.addEventListener('change', () => document.getElementById('filter-form').submit());
         });
-        new Choices(document.getElementById('modul-filter'), {
-            searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true,
-        });
-        new Choices(document.getElementById('aksi-filter'), {
-            searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true,
-        });
-
-        document.getElementById('user-filter').addEventListener('change', () => document.getElementById('filter-form').submit());
-        document.getElementById('modul-filter').addEventListener('change', () => document.getElementById('filter-form').submit());
-        document.getElementById('aksi-filter').addEventListener('change', () => document.getElementById('filter-form').submit());
     </script>
 </x-app-layout>

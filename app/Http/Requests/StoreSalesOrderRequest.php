@@ -6,15 +6,16 @@ use App\Models\Product;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validasi pembuatan Sales Order (izin buat_so, stok cukup, harga tidak melebihi harga jual). */
 class StoreSalesOrderRequest extends FormRequest
 {
+    /** Owner selalu boleh (lihat User::punyaIzin()), staf lain harus punya izin "buat_so". */
     public function authorize(): bool
     {
-        // Owner selalu boleh (lihat User::punyaIzin()), staf lain harus punya izin "buat_so"
         return $this->user()->punyaIzin('buat_so');
     }
 
-    // Pesan 403 kalau authorize() di atas gagal, biar konsisten dengan CheckRole
+    /** Pesan 403 bila authorize() gagal, konsisten dengan CheckRole. */
     protected function failedAuthorization()
     {
         abort(403, 'Akses ditolak. Anda tidak memiliki izin membuat sales order.');
@@ -23,10 +24,10 @@ class StoreSalesOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required', 'exists:customers,id'],
+            'customer_id' => ['required', Rule::exists('customers', 'id')->where('is_active', true)],
             'assigned_to' => [
                 'required',
-                Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['sales', 'staf_gudang'])),
+                Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['sales', 'staf_gudang'])->where('is_active', true)),
             ],
             'tanggal_pengiriman' => ['required', 'date', 'after_or_equal:today'],
             'catatan' => ['nullable', 'string', 'max:255'],
@@ -36,9 +37,8 @@ class StoreSalesOrderRequest extends FormRequest
             'produk.*.jumlah' => [
                 'required',
                 function ($attribute, $value, $fail) {
-                    if (!is_numeric($value) || (float) $value != (int) $value) {
-                        $fail('Jumlah harus berupa angka bulat.');
-                        return;
+                    if (! is_numeric($value) || (float) $value != (int) $value) {
+                        return $fail('Jumlah harus berupa angka bulat.');
                     }
                     if ($value < 1) {
                         $fail('Jumlah minimal 1.');
@@ -47,8 +47,7 @@ class StoreSalesOrderRequest extends FormRequest
             ],
             'produk.*.harga_satuan' => ['required', 'integer', 'min:1'],
 
-            // Flag dari modal konfirmasi harga khusus di form create. Kalau true, harga_satuan
-            // baris ini akan disimpan/diupdate juga sebagai harga khusus customer terkait.
+            // flag dari modal konfirmasi harga khusus: bila true, harga_satuan baris ini juga disimpan sebagai harga khusus customer
             'produk.*.update_harga_khusus' => ['nullable', 'boolean'],
         ];
     }
@@ -69,31 +68,21 @@ class StoreSalesOrderRequest extends FormRequest
         ];
     }
 
+    /** Cek per baris produk: jumlah tidak melebihi stok dan harga tidak melebihi harga jual. */
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
             foreach ($this->input('produk', []) as $i => $item) {
-                if (empty($item['product_id'])) {
+                $produk = empty($item['product_id']) ? null : Product::find($item['product_id']);
+                if (! $produk) {
                     continue;
                 }
 
-                $produk = Product::find($item['product_id']);
-                if (!$produk) {
-                    continue;
+                if (! empty($item['jumlah']) && $item['jumlah'] > $produk->stok) {
+                    $validator->errors()->add("produk.{$i}.jumlah", "Stok hanya tersisa {$produk->stok}.");
                 }
-
-                if (!empty($item['jumlah']) && $item['jumlah'] > $produk->stok) {
-                    $validator->errors()->add(
-                        "produk.{$i}.jumlah",
-                        "Stok hanya tersisa {$produk->stok}."
-                    );
-                }
-
-                if (!empty($item['harga_satuan']) && $item['harga_satuan'] > $produk->harga_default) {
-                    $validator->errors()->add(
-                        "produk.{$i}.harga_satuan",
-                        'Harga tidak boleh melebihi harga jual (Rp' . number_format($produk->harga_default, 0, ',', '.') . ').'
-                    );
+                if (! empty($item['harga_satuan']) && $item['harga_satuan'] > $produk->harga_default) {
+                    $validator->errors()->add("produk.{$i}.harga_satuan", 'Harga tidak boleh melebihi harga jual (Rp' . number_format($produk->harga_default, 0, ',', '.') . ').');
                 }
             }
         });

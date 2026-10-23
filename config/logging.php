@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -38,6 +39,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Laporan Log Harian (email)
+    |--------------------------------------------------------------------------
+    |
+    | Tujuan email untuk command "php artisan log:kirim-harian". Diisi lewat
+    | LOG_LAPORAN_KE di .env. Bila kosong, command tidak mengirim apa pun.
+    |
+    */
+
+    'laporan_harian' => [
+        'kirim_ke' => env('LOG_LAPORAN_KE'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Log Channels
     |--------------------------------------------------------------------------
     |
@@ -71,6 +86,45 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
+        ],
+
+        // Log Keamanan: kejadian penting (login, akses ditolak, dll.), satu file teks per hari
+        // (storage/logs/security-YYYY-MM-DD.log). Terpisah dari laravel.log dan dari tabel
+        // log aktivitas, supaya tetap utuh meskipun database bermasalah.
+        // Dipakai lewat App\Support\SecurityLog::catat().
+        // maks_mb: batas ukuran file per hari (pengaman kuota hosting saat diserang).
+        'security' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => 'info',
+            'days' => (int) env('LOG_SECURITY_DAYS', 90),
+            'maks_mb' => (float) env('LOG_SECURITY_MAKS_MB', 10),
+            'formatter' => LineFormatter::class,
+            'formatter_with' => [
+                'format' => "[%datetime%] %message%\n",
+                'dateFormat' => 'Y-m-d H:i:s',
+                'allowInlineLineBreaks' => false,
+                'ignoreEmptyContextAndExtra' => true,
+            ],
+        ],
+
+        // Access log: SETIAP permintaan yang masuk ke aplikasi (storage/logs/access-YYYY-MM-DD.log).
+        // Dipisah dari 'security' karena jumlahnya jauh lebih banyak: disimpan lebih singkat,
+        // dan kejadian penting tidak tenggelam di antara kunjungan biasa.
+        // Dipakai lewat App\Http\Middleware\CatatAkses.
+        'akses' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/access.log'),
+            'level' => 'info',
+            'days' => (int) env('LOG_AKSES_DAYS', 30),
+            'maks_mb' => (float) env('LOG_AKSES_MAKS_MB', 25),
+            'formatter' => LineFormatter::class,
+            'formatter_with' => [
+                'format' => "[%datetime%] %message%\n",
+                'dateFormat' => 'Y-m-d H:i:s',
+                'allowInlineLineBreaks' => false,
+                'ignoreEmptyContextAndExtra' => true,
+            ],
         ],
 
         'slack' => [

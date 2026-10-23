@@ -1,9 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header
-            icon="bi-graph-up"
-            title="Laporan Penjualan"
-            description="Ringkasan penjualan berdasarkan periode waktu tertentu." />
+        <x-page-header icon="bi-graph-up" title="Laporan Penjualan" description="Ringkasan penjualan berdasarkan periode waktu tertentu." />
     </x-slot>
 
     <style>
@@ -26,6 +23,7 @@
     .table-modern tbody tr:hover td{background:#F7FBFD}
     </style>
 
+    {{-- filter periode (submit otomatis) dan tombol cetak PDF --}}
     <div class="filter-card">
         <form method="GET" action="{{ route('laporan.index') }}" id="filter-form">
             <div class="row g-3 align-items-end">
@@ -38,9 +36,7 @@
                     <input type="date" name="sampai" value="{{ $sampai }}" class="form-control" onchange="document.getElementById('filter-form').submit()">
                 </div>
                 <div class="col-md-6 text-md-end">
-                    <a href="{{ route('laporan.cetak', ['dari' => $dari, 'sampai' => $sampai]) }}" target="_blank" class="btn text-white" style="background:#1f638b;">
-                        <i class="bi bi-file-earmark-pdf"></i> Cetak / Unduh Laporan
-                    </a>
+                    <a href="{{ route('laporan.cetak', ['dari' => $dari, 'sampai' => $sampai]) }}" target="_blank" class="btn text-white" style="background:#1f638b;"><i class="bi bi-file-earmark-pdf"></i> Cetak / Unduh Laporan</a>
                 </div>
             </div>
         </form>
@@ -53,61 +49,45 @@
     </div>
     @else
 
+    {{-- kartu ringkasan: total penjualan, jumlah SO, customer aktif, piutang aktif --}}
     <div class="row g-3 mb-3">
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
-                <div>
-                    <div class="stat-value">Rp{{ number_format($totalPenjualan, 0, ',', '.') }}</div>
-                    <div class="stat-label">Total Penjualan</div>
-                </div>
+                <div><div class="stat-value">Rp{{ number_format($totalPenjualan, 0, ',', '.') }}</div> <div class="stat-label">Total Penjualan</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#E8F0FE;color:#1D4ED8;"><i class="bi bi-cart3"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#1D4ED8;">{{ $jumlahSo }}</div>
-                    <div class="stat-label">SO Selesai</div>
-                </div>
+                <div><div class="stat-value" style="color:#1D4ED8;">{{ $jumlahSo }}</div> <div class="stat-label">SO Selesai</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#E7F6EC;color:#15803D;"><i class="bi bi-people"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#15803D;">{{ $jumlahCustomerAktif }}</div>
-                    <div class="stat-label">Customer Aktif</div>
-                </div>
+                <div><div class="stat-value" style="color:#15803D;">{{ $jumlahCustomerAktif }}</div> <div class="stat-label">Customer Aktif</div></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background:#FDECEC;color:#B91C1C;"><i class="bi bi-wallet2"></i></div>
-                <div>
-                    <div class="stat-value" style="color:#B91C1C;">Rp{{ number_format($totalPiutangAktif, 0, ',', '.') }}</div>
-                    <div class="stat-label">Total Piutang Aktif (posisi saat ini)</div>
-                </div>
+                <div><div class="stat-value" style="color:#B91C1C;">Rp{{ number_format($totalPiutangAktif, 0, ',', '.') }}</div> <div class="stat-label">Total Piutang Aktif (posisi saat ini)</div></div>
             </div>
         </div>
     </div>
 
+    {{-- grafik penjualan harian + daftar produk terlaris --}}
     <div class="row g-3 mb-3">
         <div class="col-md-7">
             <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 pt-3">
-                    <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Grafik Penjualan Harian</h6>
-                </div>
-                <div class="card-body">
-                    <canvas id="chartPenjualan" height="120"></canvas>
-                </div>
+                <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Grafik Penjualan Harian</h6></div>
+                <div class="card-body"><canvas id="chartPenjualan" height="120"></canvas></div>
             </div>
         </div>
         <div class="col-md-5">
             <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 pt-3">
-                    <h6 class="fw-bold mb-0" style="color:#0D3D5E;">Produk Terlaris</h6>
-                </div>
+                <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Produk Terlaris</h6></div>
                 <div class="card-body">
                     @foreach($produkTerlaris as $i => $p)
                     <div class="produk-terlaris-row">
@@ -121,22 +101,14 @@
         </div>
     </div>
 
+    {{-- daftar transaksi + pagination --}}
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pt-3">
-            <h5 class="fw-bold mb-0" style="color:#0D3D5E;">Daftar Transaksi</h5>
-        </div>
+        <div class="card-header bg-white border-0 pt-3"><h5 class="fw-bold mb-0" style="color:#0D3D5E;">Daftar Transaksi</h5></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-modern align-middle mb-0">
                     <thead>
-                        <tr>
-                            <th class="table-row-number">No.</th>
-                            <th>Nomor SO</th>
-                            <th>Tanggal</th>
-                            <th>Pelanggan</th>
-                            <th>Metode</th>
-                            <th class="text-end">Total</th>
-                        </tr>
+                        <tr><th class="table-row-number">No.</th><th>Nomor SO</th><th>Tanggal</th><th>Pelanggan</th><th>Metode</th><th class="text-end">Total</th></tr>
                     </thead>
                     <tbody>
                         @foreach($transaksi as $t)
@@ -152,11 +124,9 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div class="d-flex justify-content-between align-items-center mt-3">
-                <span class="text-muted small">
-                    Menampilkan {{ $transaksi->firstItem() }}-{{ $transaksi->lastItem() }} dari {{ $transaksi->total() }} transaksi
-                </span>
+                <span class="text-muted small">Menampilkan {{ $transaksi->firstItem() }}-{{ $transaksi->lastItem() }} dari {{ $transaksi->total() }} transaksi</span>
                 {{ $transaksi->links() }}
             </div>
         </div>
@@ -164,8 +134,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        const ctx = document.getElementById('chartPenjualan');
-        new Chart(ctx, {
+        // grafik garis penjualan harian (sumbu Y diformat Rupiah)
+        new Chart(document.getElementById('chartPenjualan'), {
             type: 'line',
             data: {
                 labels: {!! json_encode($grafikHarian->pluck('tanggal')->map(fn($t) => \Carbon\Carbon::parse($t)->format('d M'))) !!},
@@ -180,13 +150,7 @@
             },
             options: {
                 plugins: { legend: { display: false } },
-                scales: {
-                    y: {
-                        ticks: {
-                            callback: (value) => 'Rp' + value.toLocaleString('id-ID')
-                        }
-                    }
-                }
+                scales: { y: { ticks: { callback: (value) => 'Rp' + value.toLocaleString('id-ID') } } }
             }
         });
     </script>

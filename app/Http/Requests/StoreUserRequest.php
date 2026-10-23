@@ -4,12 +4,10 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validasi tambah pengguna (otorisasi role dijaga middleware di route). */
 class StoreUserRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true; // otorisasi role sudah dijaga middleware di route, bukan di sini
-    }
+    public function authorize(): bool { return true; }
 
     public function rules(): array
     {

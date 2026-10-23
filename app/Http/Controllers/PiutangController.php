@@ -5,19 +5,24 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Payment;
 use App\Models\Receivable;
+use App\Models\SalesOrder;
 use App\Services\PembayaranService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PiutangController extends Controller
 {
+    /** Daftar piutang aktif, pembayaran menunggu konfirmasi (Owner), serta riwayat konfirmasi dan penolakan. */
     public function index(Request $request)
     {
-        $query = Receivable::with(['salesOrder', 'customer'])
-            ->where('status_piutang', '!=', 'lunas');
+        $isOwner = auth()->user()->role === 'owner';
+        // non-Owner hanya melihat data dari SO yang ditugaskan kepadanya
+        $hanyaMilikSaya = fn ($q) => $q->whereHas('salesOrder', fn ($sq) => $sq->where('assigned_to', auth()->id()));
 
-        if (auth()->user()->role !== 'owner') {
-            $query->whereHas('salesOrder', fn ($q) => $q->where('assigned_to', auth()->id()));
-        }
+        $query = Receivable::with(['salesOrder', 'customer'])
+            ->where('status_piutang', '!=', 'lunas')
+            ->when(! $isOwner, $hanyaMilikSaya);
 
         if ($request->filled('cari')) {
             $keyword = $request->cari;
@@ -29,24 +34,18 @@ class PiutangController extends Controller
 
         $receivables = $query->latest()->paginate(10)->withQueryString();
 
-        $pendingPayments = auth()->user()->role === 'owner'
-            ? Payment::with(['salesOrder.customer', 'pengaju'])
-                ->where('status_konfirmasi', 'menunggu')
-                ->latest()
-                ->get()
+        $pendingPayments = $isOwner
+            ? Payment::with(['salesOrder.customer', 'pengaju'])->where('status_konfirmasi', 'menunggu')->latest()->get()
             : collect();
 
         $riwayatKonfirmasi = Payment::with(['salesOrder.customer', 'pengaju', 'pengonfirmasi'])
             ->where('status_konfirmasi', 'dikonfirmasi')
-            ->when(auth()->user()->role !== 'owner', fn ($q) => $q->whereHas('salesOrder', fn ($sq) => $sq->where('assigned_to', auth()->id())))
+            ->when(! $isOwner, $hanyaMilikSaya)
             ->latest('tanggal_konfirmasi')
             ->paginate(10, ['*'], 'riwayat_page');
 
-        $riwayatDitolak = auth()->user()->role === 'owner'
-            ? Payment::with(['salesOrder.customer', 'pengaju', 'pengonfirmasi'])
-                ->where('status_konfirmasi', 'ditolak')
-                ->latest('tanggal_konfirmasi')
-                ->paginate(10, ['*'], 'ditolak_page')
+        $riwayatDitolak = $isOwner
+            ? Payment::with(['salesOrder.customer', 'pengaju', 'pengonfirmasi'])->where('status_konfirmasi', 'ditolak')->latest('tanggal_konfirmasi')->paginate(10, ['*'], 'ditolak_page')
             : null;
 
         return view('piutang.index', compact(
@@ -54,12 +53,12 @@ class PiutangController extends Controller
         ));
     }
 
+    /** Owner mengonfirmasi atau menolak pembayaran yang diajukan (baris dikunci agar klik ganda tidak memprosesnya dua kali). */
     public function konfirmasiPembayaran(Request $request, Payment $payment)
     {
         if (auth()->user()->role !== 'owner') {
             abort(403, 'Akses ditolak. Hanya Owner yang dapat mengonfirmasi pembayaran.');
         }
-
         if ($payment->status_konfirmasi !== 'menunggu') {
             abort(403, 'Pembayaran ini sudah pernah diproses sebelumnya.');
         }
@@ -70,34 +69,62 @@ class PiutangController extends Controller
         ]);
 
         $salesOrder = $payment->salesOrder;
+        $tolak = $request->aksi === 'tolak';
 
-        if ($request->aksi === 'tolak') {
-            $payment->update([
-                'status_konfirmasi' => 'ditolak',
-                'confirmed_by' => auth()->id(),
-                'tanggal_konfirmasi' => now(),
-                'catatan' => $request->catatan,
-            ]);
+        try {
+            DB::transaction(function () use ($request, $payment, $tolak) {
+                // kunci baris lalu cek ulang status: dua request serentak tidak boleh sama-sama lolos
+                $terkunci = Payment::lockForUpdate()->findOrFail($payment->id);
+                abort_if($terkunci->status_konfirmasi !== 'menunggu', 403, 'Pembayaran ini sudah pernah diproses sebelumnya.');
 
-            ActivityLog::catat(
-                'Piutang',
-                'Tolak Pembayaran',
-                "Menolak pembayaran Rp" . number_format($payment->jumlah_bayar, 0, ',', '.') . " untuk SO {$salesOrder->nomor_so}: {$request->catatan}",
-                $payment->id
-            );
+                if ($tolak) {
+                    $terkunci->update([
+                        'status_konfirmasi' => 'ditolak',
+                        'confirmed_by' => auth()->id(),
+                        'tanggal_konfirmasi' => now(),
+                        'catatan' => $request->catatan,
+                    ]);
+                    return;
+                }
+
+                SalesOrder::lockForUpdate()->findOrFail($terkunci->so_id); // kunci SO agar saldo piutang tidak dihitung ganda
+                PembayaranService::konfirmasi($terkunci, auth()->id());
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage()); // nominal tidak valid: tampilkan pesan ramah, bukan halaman 500
+        }
+
+        $nominal = number_format($payment->jumlah_bayar, 0, ',', '.');
+
+        if ($tolak) {
+            ActivityLog::catat('Piutang', 'Tolak Pembayaran', "Menolak pembayaran Rp{$nominal} untuk SO {$salesOrder->nomor_so}: {$request->catatan}", $payment->id);
 
             return back()->with('success', 'Pembayaran ditolak.');
         }
 
-        PembayaranService::konfirmasi($payment, auth()->id());
-
-        ActivityLog::catat(
-            'Piutang',
-            'Konfirmasi Pembayaran',
-            "Mengonfirmasi pembayaran Rp" . number_format($payment->jumlah_bayar, 0, ',', '.') . " untuk SO {$salesOrder->nomor_so}",
-            $payment->id
-        );
+        ActivityLog::catat('Piutang', 'Konfirmasi Pembayaran', "Mengonfirmasi pembayaran Rp{$nominal} untuk SO {$salesOrder->nomor_so}", $payment->id);
 
         return back()->with('success', 'Pembayaran berhasil dikonfirmasi.');
+    }
+
+    /** Cetak kwitansi pembayaran ke PDF (Owner atau staf yang ditugaskan; yang ditolak tidak bisa dicetak). */
+    public function cetakKwitansi(Payment $payment)
+    {
+        $salesOrder = $payment->salesOrder;
+
+        if (auth()->user()->role !== 'owner' && $salesOrder->assigned_to !== auth()->id()) {
+            abort(403, 'Akses ditolak.');
+        }
+        if ($payment->status_konfirmasi === 'ditolak') {
+            abort(403, 'Kwitansi tidak dapat dicetak untuk pembayaran yang ditolak.');
+        }
+
+        $payment->load(['salesOrder.customer', 'pengaju']);
+
+        ActivityLog::catat('Piutang', 'Cetak Kwitansi', "Mencetak kwitansi pembayaran Rp" . number_format($payment->jumlah_bayar, 0, ',', '.') . " untuk SO {$salesOrder->nomor_so} (status: " . str_replace('_', ' ', $payment->status_konfirmasi) . ")", $payment->id);
+
+        $pdf = Pdf::loadView('piutang.kwitansi', compact('payment'))->setPaper('a5', 'landscape');
+
+        return $pdf->stream("Kwitansi-{$salesOrder->nomor_so}-{$payment->id}.pdf");
     }
 }

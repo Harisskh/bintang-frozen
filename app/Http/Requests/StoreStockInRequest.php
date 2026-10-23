@@ -4,18 +4,15 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validasi barang masuk; saat update, hanya pengajuan berstatus "ditolak" yang boleh diedit. */
 class StoreStockInRequest extends FormRequest
 {
     public function authorize(): bool
     {
         $barangMasuk = $this->route('barangMasuk');
 
-        // Kalau ini request UPDATE (ada barangMasuk di route) dan statusnya bukan "ditolak" -> tidak boleh diedit
-        if ($barangMasuk && $barangMasuk->status_konfirmasi !== 'ditolak') {
-            return false;
-        }
-
-        return true;
+        // request UPDATE (ada barangMasuk di route) dengan status bukan "ditolak" -> tidak boleh diedit
+        return ! $barangMasuk || $barangMasuk->status_konfirmasi === 'ditolak';
     }
 
     protected function failedAuthorization()
@@ -34,21 +31,10 @@ class StoreStockInRequest extends FormRequest
             'items.*.jumlah' => [
                 'required',
                 function ($attribute, $value, $fail) {
-                    if (!is_numeric($value)) {
-                        $fail('Qty harus berupa angka.');
-                        return;
-                    }
-                    if ((float) $value != (int) $value) {
-                        $fail('Qty harus berupa bilangan bulat.');
-                        return;
-                    }
-                    if ($value < 1) {
-                        $fail('Qty minimal 1.');
-                        return;
-                    }
-                    if ($value > 999) {
-                        $fail('Qty maksimal 999.');
-                    }
+                    if (! is_numeric($value)) return $fail('Qty harus berupa angka.');
+                    if ((float) $value != (int) $value) return $fail('Qty harus berupa bilangan bulat.');
+                    if ($value < 1) return $fail('Qty minimal 1.');
+                    if ($value > 999) $fail('Qty maksimal 999.');
                 },
             ],
             'items.*.harga_satuan' => ['required', 'integer', 'min:1'],

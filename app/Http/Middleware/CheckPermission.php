@@ -8,12 +8,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckPermission
 {
-
+    /** Tolak (403) bila pengguna tidak punya izin tambahan yang diminta route. */
     public function handle(Request $request, Closure $next, string $izin): Response
     {
-        if (!$request->user() || !$request->user()->punyaIzin($izin)) {
-            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengakses halaman ini.');
-        }
+        abort_if(! $request->user() || ! $request->user()->punyaIzin($izin), 403, 'Akses ditolak. Anda tidak memiliki izin untuk mengakses halaman ini.');
 
         return $next($request);
     }

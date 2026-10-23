@@ -11,18 +11,15 @@ use Illuminate\Support\Facades\DB;
 
 class PenggunaController extends Controller
 {
+    /** Daftar pengguna dengan pencarian nama/username dan filter role. */
     public function index(Request $request)
     {
         $query = User::query();
 
         if ($request->filled('cari')) {
             $keyword = $request->cari;
-            $query->where(function ($q) use ($keyword) {
-                $q->where('name', 'like', "%{$keyword}%")
-                  ->orWhere('username', 'like', "%{$keyword}%");
-            });
+            $query->where(fn ($q) => $q->where('name', 'like', "%{$keyword}%")->orWhere('username', 'like', "%{$keyword}%"));
         }
-
         if ($request->filled('role')) {
             $query->where('role', $request->role);
         }
@@ -32,11 +29,10 @@ class PenggunaController extends Controller
         return view('pengguna.index', compact('pengguna'));
     }
 
-    public function create()
-    {
-        return view('pengguna.create');
-    }
+    /** Form tambah pengguna. */
+    public function create() { return view('pengguna.create'); }
 
+    /** Simpan pengguna baru; hak akses tambahan hanya berlaku untuk non-Owner. */
     public function store(StoreUserRequest $request)
     {
         $user = User::create([
@@ -53,18 +49,13 @@ class PenggunaController extends Controller
         return redirect()->route('pengguna.index')->with('success', 'Akun berhasil ditambahkan.');
     }
 
-    public function edit(User $pengguna)
-    {
-        return view('pengguna.edit', compact('pengguna'));
-    }
+    /** Form ubah pengguna. */
+    public function edit(User $pengguna) { return view('pengguna.edit', compact('pengguna')); }
 
+    /** Simpan perubahan pengguna; role akun yang sedang dipakai tidak bisa diubah, password hanya diganti bila diisi. */
     public function update(UpdateUserRequest $request, User $pengguna)
     {
-        $role = $request->role;
-
-        if ($pengguna->id === auth()->id()) {
-            $role = $pengguna->role;
-        }
+        $role = $pengguna->id === auth()->id() ? $pengguna->role : $request->role;
 
         $data = [
             'name' => $request->name,
@@ -79,16 +70,12 @@ class PenggunaController extends Controller
 
         $pengguna->update($data);
 
-        ActivityLog::catat(
-            'Pengguna',
-            'Ubah',
-            "Memperbarui data pengguna {$pengguna->name} (username: {$pengguna->username}, role: " . ucfirst(str_replace('_', ' ', $role)) . ")",
-            $pengguna->id
-        );
+        ActivityLog::catat('Pengguna', 'Ubah', "Memperbarui data pengguna {$pengguna->name} (username: {$pengguna->username}, role: " . ucfirst(str_replace('_', ' ', $role)) . ")", $pengguna->id);
 
         return redirect()->route('pengguna.index')->with('success', 'Akun berhasil diperbarui.');
     }
 
+    /** Hapus pengguna; bila sudah punya riwayat aktivitas, hanya dinonaktifkan. Akun sendiri tidak bisa dihapus. */
     public function destroy(User $pengguna)
     {
         if ($pengguna->id === auth()->id()) {
@@ -105,27 +92,25 @@ class PenggunaController extends Controller
         if ($punyaRiwayat) {
             $pengguna->update(['is_active' => false]);
             ActivityLog::catat('Pengguna', 'Nonaktifkan', "Menonaktifkan {$pengguna->name} (gagal dihapus, ada riwayat aktivitas)", $pengguna->id);
+
             return back()->with('warning', 'Akun tidak dapat dihapus karena memiliki riwayat aktivitas. Akun telah dinonaktifkan.');
         }
 
-        $nama = $pengguna->name;
-        $id = $pengguna->id;
         $pengguna->delete();
-
-        ActivityLog::catat('Pengguna', 'Hapus', "Menghapus pengguna {$nama}", $id);
+        ActivityLog::catat('Pengguna', 'Hapus', "Menghapus pengguna {$pengguna->name}", $pengguna->id);
 
         return back()->with('success', 'Akun berhasil dihapus.');
     }
 
+    /** Aktifkan atau nonaktifkan pengguna (akun sendiri tidak bisa dinonaktifkan). */
     public function toggleStatus(User $pengguna)
     {
         if ($pengguna->id === auth()->id()) {
             return back()->with('error', 'Tidak dapat menonaktifkan akun yang sedang digunakan.');
         }
 
-        $pengguna->update(['is_active' => !$pengguna->is_active]);
+        $pengguna->update(['is_active' => ! $pengguna->is_active]);
 
-        $pesan = $pengguna->is_active ? 'Akun berhasil diaktifkan.' : 'Akun berhasil dinonaktifkan.';
-        return back()->with('success', $pesan);
+        return back()->with('success', $pengguna->is_active ? 'Akun berhasil diaktifkan.' : 'Akun berhasil dinonaktifkan.');
     }
 }

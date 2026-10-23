@@ -1,11 +1,8 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="fw-bold mb-0" style="color:#0D3D5E;">Tambah Harga Khusus</h2>
-    </x-slot>
+    <x-slot name="header"><h2 class="fw-bold mb-0" style="color:#0D3D5E;">Tambah Harga Khusus</h2></x-slot>
 
-    <a href="{{ $customerIdTerpilih ? route('customer.show', $customerIdTerpilih) : route('customer.index') }}" class="btn btn-outline-secondary btn-sm mb-3">
-        <i class="bi bi-arrow-left"></i> Kembali
-    </a>
+    {{-- kembali ke detail customer bila datang dari sana, kalau tidak ke daftar customer --}}
+    <a href="{{ $customerIdTerpilih ? route('customer.show', $customerIdTerpilih) : route('customer.index') }}" class="btn btn-outline-secondary btn-sm mb-3"><i class="bi bi-arrow-left"></i> Kembali</a>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
 
@@ -53,28 +50,24 @@
                     @error('harga_khusus') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                 </div>
 
-                <button type="submit" class="btn w-100 text-white d-flex align-items-center justify-content-center gap-2" style="background:#1f638b;">
-                    <i class="bi bi-check2-circle"></i> Simpan
-                </button>
+                <button type="submit" class="btn w-100 text-white d-flex align-items-center justify-content-center gap-2" style="background:#1f638b;"><i class="bi bi-check2-circle"></i> Simpan</button>
             </form>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
     <script>
-        new Choices(document.getElementById('customer-select'), {
-            searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true,
-        });
-        new Choices(document.getElementById('product-select'), {
-            searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true,
-        });
+        // dropdown pencarian (Choices.js) untuk pelanggan dan produk
+        const buatChoices = (id) => new Choices(document.getElementById(id), { searchEnabled: true, itemSelectText: '', shouldSort: false, placeholder: true });
+        buatChoices('customer-select');
+        buatChoices('product-select');
 
         const productSelect = document.getElementById('product-select');
         const hargaInfo = document.getElementById('harga-default-info');
 
+        // tampilkan harga jual produk yang dipilih sebagai acuan
         function tampilkanHargaDefault() {
-            const opt = productSelect.options[productSelect.selectedIndex];
-            const harga = opt?.dataset?.harga;
+            const harga = productSelect.options[productSelect.selectedIndex]?.dataset?.harga;
             hargaInfo.textContent = harga ? `Harga jual: Rp${Number(harga).toLocaleString('id-ID')}` : '';
         }
 

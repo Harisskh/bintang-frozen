@@ -10,32 +10,21 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         $this->registerHealthCheck();
         $this->configurePagination();
     }
 
+    /** Health check (/up) ikut memeriksa koneksi database. */
     private function registerHealthCheck(): void
     {
         Event::listen(function (DiagnosingHealth $event) {
-            // getPdo() akan melempar PDOException kalau koneksi database
-            // gagal (misal MySQL down, kredensial salah, dsb).
-            DB::connection()->getPdo();
+            DB::connection()->getPdo(); // melempar error bila koneksi database gagal
         });
     }
 
+    /** Tampilan pagination memakai gaya Bootstrap 5. */
     private function configurePagination(): void
     {
         Paginator::useBootstrapFive();

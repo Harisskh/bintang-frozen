@@ -1,7 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="fw-bold mb-0" style="color:#0D3D5E;">Kelola Profil</h2>
-    </x-slot>
+    <x-slot name="header"><h2 class="fw-bold mb-0" style="color:#0D3D5E;">Kelola Profil</h2></x-slot>
 
     @include('layouts.partials.alert')
 
@@ -15,6 +13,7 @@
     </style>
 
     <div class="row g-3">
+        {{-- kiri: ubah nama dan username --}}
         <div class="col-md-6">
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4">
@@ -40,10 +39,7 @@
                             <input type="text" name="username" value="{{ old('username', $user->username) }}" class="form-control @error('username') is-invalid @enderror">
                             @error('username') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
-                        <div class="username-warning mb-4">
-                            <i class="bi bi-exclamation-triangle-fill"></i>
-                            <span>Kalau username diubah, ingat baik-baik username barunya — itu yang perlu dipakai untuk login berikutnya.</span>
-                        </div>
+                        <div class="username-warning mb-4"><i class="bi bi-exclamation-triangle-fill"></i> <span>Kalau username diubah, ingat baik-baik username barunya — itu yang perlu dipakai untuk login berikutnya.</span></div>
 
                         <button type="submit" class="btn text-white" style="background:#1f638b;">Simpan Perubahan</button>
                     </form>
@@ -51,6 +47,7 @@
             </div>
         </div>
 
+        {{-- kanan: ganti password (error masuk bag "updatePassword") --}}
         <div class="col-md-6">
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4">

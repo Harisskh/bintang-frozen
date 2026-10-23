@@ -35,6 +35,7 @@
     </style>
 </head>
 <body>
+    {{-- kop laporan: nama usaha, judul, periode, pencetak --}}
     <div class="center">
         <div class="company-name">BINTANG FROZEN</div>
         <div class="report-title">LAPORAN PENJUALAN</div>
@@ -43,6 +44,7 @@
     </div>
     <div class="double-line"></div>
 
+    {{-- ringkasan angka utama --}}
     <table class="ringkasan">
         <tr><td class="label">Total Penjualan</td><td class="value">Rp{{ number_format($totalPenjualan, 0, ',', '.') }}</td></tr>
         <tr><td class="label">Jumlah Transaksi (Sales Order)</td><td class="value">{{ $jumlahSo }}</td></tr>
@@ -51,6 +53,7 @@
     </table>
     <div class="catatan-piutang">*Piutang aktif adalah posisi saat laporan ini dicetak, bukan akumulasi khusus periode di atas.</div>
 
+    {{-- rincian transaksi pada periode --}}
     <div class="section-title">Rincian Transaksi Penjualan</div>
     <table class="items">
         <thead>
@@ -58,20 +61,14 @@
         </thead>
         <tbody>
             @forelse($transaksi as $i => $t)
-            <tr>
-                <td>{{ $i + 1 }}</td>
-                <td>{{ $t->nomor_so }}</td>
-                <td>{{ $t->tanggal_so->format('d/m/Y') }}</td>
-                <td>{{ $t->customer->nama_toko }}</td>
-                <td>{{ ucfirst($t->metode_pembayaran) }}</td>
-                <td class="text-right">Rp{{ number_format($t->total_harga, 0, ',', '.') }}</td>
-            </tr>
+            <tr><td>{{ $i + 1 }}</td><td>{{ $t->nomor_so }}</td><td>{{ $t->tanggal_so->format('d/m/Y') }}</td><td>{{ $t->customer->nama_toko }}</td><td>{{ ucfirst($t->metode_pembayaran) }}</td><td class="text-right">Rp{{ number_format($t->total_harga, 0, ',', '.') }}</td></tr>
             @empty
             <tr><td colspan="6" class="text-center">Tidak ada transaksi pada periode ini.</td></tr>
             @endforelse
         </tbody>
     </table>
 
+    {{-- produk terlaris pada periode --}}
     <div class="section-title">Produk Terlaris</div>
     <table class="items">
         <thead>
@@ -79,18 +76,14 @@
         </thead>
         <tbody>
             @forelse($produkTerlaris as $i => $p)
-            <tr>
-                <td>{{ $i + 1 }}</td>
-                <td>{{ $p->nama_produk }}</td>
-                <td class="text-right">{{ $p->total_terjual }} {{ $p->satuan }}</td>
-                <td class="text-right">Rp{{ number_format($p->total_omzet, 0, ',', '.') }}</td>
-            </tr>
+            <tr><td>{{ $i + 1 }}</td><td>{{ $p->nama_produk }}</td><td class="text-right">{{ $p->total_terjual }} {{ $p->satuan }}</td><td class="text-right">Rp{{ number_format($p->total_omzet, 0, ',', '.') }}</td></tr>
             @empty
             <tr><td colspan="4" class="text-center">Tidak ada data produk terlaris.</td></tr>
             @endforelse
         </tbody>
     </table>
 
+    {{-- blok pengesahan pemilik --}}
     <div class="pengesahan">
         <div class="tanggal">Mengetahui,<br>Pringsewu, {{ now()->format('d/m/Y') }}</div>
         <div class="nama">{{ auth()->user()->name }}</div>
