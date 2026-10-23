@@ -6,13 +6,13 @@
 >
     <testsuites>
         <testsuite name="BlackBox">
-            <directory>tests/Feature/BlackBox</directory>
+            <directory>tests/feature/blackbox</directory>
         </testsuite>
         <testsuite name="Security">
-            <directory>tests/Feature/Security</directory>
+            <directory>tests/feature/security</directory>
         </testsuite>
         <testsuite name="WhiteBox">
-            <directory>tests/Feature/WhiteBox</directory>
+            <directory>tests/feature/whitebox</directory>
         </testsuite>
     </testsuites>
     <source>
