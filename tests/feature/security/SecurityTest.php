@@ -1,10 +1,12 @@
 <?php
 
-namespace Tests\Feature\Security;
+namespace tests\feature\security;
 
 use App\Models\Customer;
+use App\Models\Product;
 use App\Models\SalesOrder;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -38,7 +40,7 @@ class SecurityTest extends TestCase
         $hashes = User::whereIn('username', ['hashusera', 'hashuserb'])
             ->orderBy('username')
             ->pluck('password');
-
+        
         $this->assertCount(2, $hashes);
         $this->assertNotSame($password, $hashes[0]);
         $this->assertStringStartsWith('$2y$', $hashes[0]);

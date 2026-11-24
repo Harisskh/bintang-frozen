@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\BlackBox;
+namespace tests\feature\blackbox;
 
 use App\Models\Customer;
 use App\Models\Product;
@@ -89,7 +89,6 @@ class EquivalencePartitioningTest extends TestCase
 			return;
 		}
 
-		// Pesan kustom ada di StoreProductRequest::messages().
 		$pesan = $value < 1 ? 'Harga minimal Rp1.' : 'Harga maksimal Rp9.999.999.';
 		$response->assertInvalid(['harga_default' => $pesan]);
 		$this->assertDatabaseMissing('products', ['nama_produk' => $name]);
@@ -125,7 +124,6 @@ class EquivalencePartitioningTest extends TestCase
 			return;
 		}
 
-		// Pesan kustom dibuat lewat closure di StoreStockInRequest.
 		$pesan = $value < 1 ? 'Qty minimal 1.' : 'Qty maksimal 999.';
 		$response->assertInvalid(['items.0.jumlah' => $pesan]);
 		$this->assertDatabaseMissing('stock_in_items', ['product_id' => $product->id]);
@@ -154,7 +152,6 @@ class EquivalencePartitioningTest extends TestCase
 			return;
 		}
 
-		// Pesan kustom dibuat lewat closure di StoreStockAdjustmentRequest.
 		$pesan = $value < 1 ? 'Jumlah harus lebih dari 0.' : 'Jumlah penyesuaian melebihi stok tersedia (50).';
 		$response->assertInvalid(['jumlah' => $pesan]);
 		$this->assertDatabaseMissing('stock_adjustments', ['product_id' => $product->id]);
@@ -183,8 +180,7 @@ class EquivalencePartitioningTest extends TestCase
 			return;
 		}
 
-		// Pesan "minimal" ada di StoreCustomerPriceRequest::messages(); pesan "melebihi harga
-		// jual" ada di withValidator() pada file yang sama. .
+		// Pesan "minimal" ada di StoreCustomerPriceRequest::messages(), pesan "melebihi harga jual" ada di withValidator() pada file yang sama. .
 		$pesan = $value < 1 ? 'Harga khusus minimal Rp1.' : 'Harga khusus tidak boleh melebihi harga jual produk (Rp99.999).';
 		$response->assertInvalid(['harga_khusus' => $pesan]);
 		$this->assertDatabaseMissing('customer_prices', [
@@ -221,8 +217,7 @@ class EquivalencePartitioningTest extends TestCase
 			return;
 		}
 
-		// Pesan "minimal" dibuat lewat closure di StoreSalesOrderRequest; pesan "stok tersisa"
-		// ada di withValidator() pada file yang sama. .
+		// Pesan "minimal" dibuat lewat closure di StoreSalesOrderRequest, pesan "stok tersisa" ada di withValidator() pada file yang sama. .
 		$pesan = $value < 1 ? 'Jumlah minimal 1.' : 'Stok hanya tersisa 20.';
 		$response->assertInvalid(['produk.0.jumlah' => $pesan]);
 		$this->assertDatabaseMissing('sales_orders', ['customer_id' => $customer->id]);
@@ -263,9 +258,6 @@ class EquivalencePartitioningTest extends TestCase
 			// Pesan kustom ada di StorePaymentRequest::messages().
 			$response->assertInvalid(['jumlah_bayar' => 'Nominal tidak boleh melebihi sisa piutang (Rp500.000).']);
 		} else {
-			// StorePaymentRequest belum punya pesan kustom untuk aturan "min", jadi di sini
-			// cuma dipastikan field-nya gagal validasi, bukan teks pesannya (lihat catatan
-			// pada Tabel 4.1 soal EP-31).
 			$response->assertSessionHasErrors('jumlah_bayar');
 		}
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\WhiteBox;
+namespace tests\feature\whitebox;
 
 use App\Http\Controllers\PiutangController;
 use App\Models\Customer;
@@ -22,10 +22,8 @@ class PembayaranPiutangBasisPathTest extends TestCase
 
 	private const PESAN_AJUKAN_DITOLAK = 'Akses ditolak. SO belum diambil, sudah lunas, atau Anda bukan petugas yang ditugaskan.';
 
-	// =====================================================================
 	// SUBFUNGSI PENGAJUAN PEMBAYARAN (V(G)=6) : WB-01 s.d. WB-06
 	// Lewat HTTP: StorePaymentRequest::authorize() + SalesOrderController::ajukanPembayaran()
-	// =====================================================================
 
 	// WB-01 | 1-7-9 | SO masih "menunggu" -> ditolak
 	public function test_wb01_so_masih_menunggu_ditolak(): void
@@ -125,10 +123,8 @@ class PembayaranPiutangBasisPathTest extends TestCase
 		$this->assertDatabaseCount('payments', 0);
 	}
 
-	// =====================================================================
 	// SUBFUNGSI KONFIRMASI PEMBAYARAN (V(G)=7) : WB-07 s.d. WB-13
 	// PiutangController::konfirmasiPembayaran() + PembayaranService::konfirmasi()
-	// =====================================================================
 
 	// WB-07 | 1-7-14 | Bukan owner. Controller dipanggil LANGSUNG karena route sudah
 	// dijaga middleware role:owner (Node 1 hanya pemeriksaan defensif).
@@ -257,9 +253,7 @@ class PembayaranPiutangBasisPathTest extends TestCase
 		]);
 	}
 
-	// =====================================================================
 	// HELPER
-	// =====================================================================
 
 	private function user(string $role): User
 	{

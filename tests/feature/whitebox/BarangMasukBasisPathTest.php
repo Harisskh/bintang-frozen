@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\WhiteBox;
+namespace tests\feature\whitebox;
 
 use App\Http\Controllers\BarangMasukController;
 use App\Http\Requests\StoreStockInRequest;
@@ -19,10 +19,8 @@ class BarangMasukBasisPathTest extends TestCase
 {
 	use RefreshDatabase;
 
-	// =====================================================================
 	// SUBFUNGSI PENCATATAN BARANG MASUK (V(G)=2) : WB-14 s.d. WB-15
 	// BarangMasukController::store()
-	// =====================================================================
 
 	// WB-14 | 1-2-3-2-4-5 | Pengajuan dengan item (dua item agar loop berputar) -> status menunggu, stok belum berubah
 	public function test_wb14_pencatatan_dengan_item_tersimpan_stok_belum_berubah(): void
@@ -92,10 +90,8 @@ class BarangMasukBasisPathTest extends TestCase
 		$this->assertDatabaseCount('stock_ins', 0);
 	}
 
-	// =====================================================================
 	// SUBFUNGSI KONFIRMASI BARANG MASUK (V(G)=5) : WB-16 s.d. WB-20
 	// BarangMasukController::konfirmasi()
-	// =====================================================================
 
 	// WB-16 | 1-7-11 | Bukan owner. Controller dipanggil LANGSUNG karena route sudah
 	// dijaga middleware role:owner (Node 1 hanya pemeriksaan defensif).
@@ -191,9 +187,7 @@ class BarangMasukBasisPathTest extends TestCase
 		$this->assertSame(12, $produkB->fresh()->stok); // 7 + 5
 	}
 
-	// =====================================================================
 	// HELPER
-	// =====================================================================
 
 	private function user(string $role): User
 	{

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\BlackBox;
+namespace tests\feature\blackbox;
 
 use App\Models\ActivityLog;
 use App\Models\Customer;
