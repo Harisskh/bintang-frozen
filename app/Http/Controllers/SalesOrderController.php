@@ -150,7 +150,7 @@ class SalesOrderController extends Controller
             abort(403, 'Akses ditolak.');
         }
 
-        $salesOrder->load(['customer', 'pembuat', 'staf', 'items.product', 'payments.pengaju']);
+        $salesOrder->load(['customer', 'pembuat', 'staf', 'items.product', 'payments.pengaju', 'payments.pembatalOleh']);
 
         return view('sales-order.show', compact('salesOrder'));
     }

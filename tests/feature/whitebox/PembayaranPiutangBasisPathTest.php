@@ -253,6 +253,99 @@ class PembayaranPiutangBasisPathTest extends TestCase
 		]);
 	}
 
+	public function test_owner_membatalkan_pembayaran_lunas_dan_mengembalikan_piutang(): void
+	{
+		$sales = $this->user('sales');
+		$owner = $this->user('owner');
+		$so = $this->buatSalesOrder($sales, 100000);
+		$payment = $this->buatPayment($so, $sales, 100000);
+		$this->konfirmasiHttp($owner, $payment, 'konfirmasi');
+		$confirmedBy = $payment->fresh()->confirmed_by;
+
+		$response = $this->batalkanHttp($owner, $payment, 'Salah konfirmasi pembayaran');
+
+		$response->assertSessionHas('success', 'Pembayaran berhasil dibatalkan dan saldo piutang telah diperbarui.');
+		$payment->refresh();
+		$this->assertSame('dibatalkan', $payment->status_konfirmasi);
+		$this->assertEquals($owner->id, $payment->dibatalkan_oleh);
+		$this->assertSame('Salah konfirmasi pembayaran', $payment->alasan_pembatalan);
+		$this->assertNotNull($payment->tanggal_dibatalkan);
+		$this->assertEquals($confirmedBy, $payment->confirmed_by);
+		$this->assertSame('belum_lunas', $so->fresh()->status_bayar);
+		$this->assertSame('diterima', $so->fresh()->status_so);
+		$this->assertNull($so->fresh()->metode_pembayaran);
+		$this->assertDatabaseHas('receivables', [
+			'so_id' => $so->id,
+			'saldo_sisa' => 100000,
+			'status_piutang' => 'belum_lunas',
+		]);
+		$this->assertDatabaseHas('activity_logs', [
+			'aksi' => 'Batalkan Pembayaran',
+			'id_referensi' => $payment->id,
+		]);
+		$this->actingAs($owner)
+			->get(route('sales-order.show', $so))
+			->assertOk()
+			->assertSee('Salah konfirmasi pembayaran');
+		$this->get(route('piutang.index'))
+			->assertOk()
+			->assertSee('Riwayat Pembatalan Pembayaran')
+			->assertSee('Salah konfirmasi pembayaran');
+		$this->get(route('payments.cetak-kwitansi', $payment))->assertForbidden();
+	}
+
+	public function test_pembatalan_satu_pembayaran_mempertahankan_pembayaran_lain(): void
+	{
+		$sales = $this->user('sales');
+		$owner = $this->user('owner');
+		$so = $this->buatSalesOrder($sales, 100000);
+		$paymentDibatalkan = $this->buatPayment($so, $sales, 30000);
+		$paymentAktif = $this->buatPayment($so, $sales, 20000);
+		$this->konfirmasiHttp($owner, $paymentDibatalkan, 'konfirmasi');
+		$this->konfirmasiHttp($owner, $paymentAktif, 'konfirmasi');
+
+		$this->batalkanHttp($owner, $paymentDibatalkan, 'Salah input');
+
+		$this->assertSame('dibatalkan', $paymentDibatalkan->fresh()->status_konfirmasi);
+		$this->assertSame('dikonfirmasi', $paymentAktif->fresh()->status_konfirmasi);
+		$this->assertSame('sebagian', $so->fresh()->status_bayar);
+		$this->assertSame('diterima', $so->fresh()->status_so);
+		$this->assertDatabaseHas('receivables', [
+			'so_id' => $so->id,
+			'saldo_sisa' => 80000,
+			'status_piutang' => 'sebagian',
+		]);
+	}
+
+	public function test_pembatalan_ditolak_untuk_non_owner_dan_pembayaran_menunggu(): void
+	{
+		$sales = $this->user('sales');
+		$owner = $this->user('owner');
+		$so = $this->buatSalesOrder($sales);
+		$payment = $this->buatPayment($so, $sales, 40000);
+
+		$this->batalkanHttp($sales, $payment, 'Salah konfirmasi')->assertForbidden();
+		$this->batalkanHttp($owner, $payment, 'Salah konfirmasi')
+			->assertSessionHas('error', 'Hanya pembayaran yang sudah dikonfirmasi yang dapat dibatalkan.');
+
+		$this->assertSame('menunggu', $payment->fresh()->status_konfirmasi);
+		$this->assertDatabaseCount('receivables', 0);
+	}
+
+	public function test_alasan_pembatalan_wajib_diisi(): void
+	{
+		$sales = $this->user('sales');
+		$owner = $this->user('owner');
+		$so = $this->buatSalesOrder($sales);
+		$payment = $this->buatPayment($so, $sales, 40000, 'dikonfirmasi');
+
+		$this->actingAs($owner)
+			->patch(route('payments.batalkan', $payment), ['payment_id' => $payment->id])
+			->assertSessionHasErrors('alasan_pembatalan');
+
+		$this->assertSame('dikonfirmasi', $payment->fresh()->status_konfirmasi);
+	}
+
 	// HELPER
 
 	private function user(string $role): User
@@ -294,6 +387,14 @@ class PembayaranPiutangBasisPathTest extends TestCase
 	private function konfirmasiHttp(User $user, Payment $payment, string $aksi, array $tambahan = [])
 	{
 		return $this->actingAs($user)->patch(route('payments.konfirmasi', $payment), ['aksi' => $aksi] + $tambahan);
+	}
+
+	private function batalkanHttp(User $user, Payment $payment, string $alasan)
+	{
+		return $this->actingAs($user)->patch(route('payments.batalkan', $payment), [
+			'payment_id' => $payment->id,
+			'alasan_pembatalan' => $alasan,
+		]);
 	}
 
 	// Gambar PNG 1x1 asli, supaya aturan "image" lolos tanpa butuh ekstensi GD.

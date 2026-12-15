@@ -287,7 +287,7 @@
     </script>
     @endif
 
-    {{-- riwayat pengajuan pembayaran (terbaru di atas); kwitansi tidak tersedia untuk yang ditolak --}}
+    {{-- riwayat pengajuan pembayaran (terbaru di atas) --}}
     @if($salesOrder->payments->isNotEmpty())
     <div class="card border-0 shadow-sm mb-3">
         <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Pengajuan Pembayaran</h6></div>
@@ -313,10 +313,19 @@
                                 <span class="status-chip {{ $warnaStatus[$p->status_konfirmasi] }}"><span class="dot"></span>{{ ucfirst($p->status_konfirmasi) }}</span>
                                 @if($p->status_konfirmasi === 'ditolak' && $p->catatan)
                                     <div class="text-danger small mt-1">{{ $p->catatan }}</div>
+                                @elseif($p->status_konfirmasi === 'dibatalkan')
+                                    <div class="text-danger small mt-1">
+                                        Alasan: {{ $p->alasan_pembatalan }}
+                                        <br>Dibatalkan oleh {{ $p->pembatalOleh->name ?? '-' }}
+                                        @if($p->tanggal_dibatalkan) &middot; {{ $p->tanggal_dibatalkan->format('d M Y H:i') }} @endif
+                                    </div>
                                 @endif
                             </td>
                             <td class="text-end">
-                                @if($p->status_konfirmasi !== 'ditolak')
+                                @if($p->status_konfirmasi === 'dikonfirmasi' && $isOwner)
+                                    <a href="{{ route('payments.cetak-kwitansi', $p) }}" class="btn-detail" target="_blank"><i class="bi bi-receipt"></i> Kwitansi</a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalBatalkanPembayaran{{ $p->id }}"><i class="bi bi-x-circle"></i> Batalkan</button>
+                                @elseif(!in_array($p->status_konfirmasi, ['ditolak', 'dibatalkan']))
                                     <a href="{{ route('payments.cetak-kwitansi', $p) }}" class="btn-detail" target="_blank"><i class="bi bi-receipt"></i> Kwitansi</a>
                                 @else
                                     <span class="text-muted small">-</span>
@@ -329,6 +338,45 @@
             </div>
         </div>
     </div>
+    @endif
+
+    @if($isOwner)
+        @foreach($salesOrder->payments->where('status_konfirmasi', 'dikonfirmasi') as $p)
+        <div class="modal fade" id="modalBatalkanPembayaran{{ $p->id }}" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <form method="POST" action="{{ route('payments.batalkan', $p) }}">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="payment_id" value="{{ $p->id }}">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Batalkan Pembayaran Terkonfirmasi</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>Pembayaran Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }} untuk SO {{ $salesOrder->nomor_so }} akan dibatalkan dan saldo piutang diperbarui.</p>
+                            <label class="form-label" for="alasanPembatalan{{ $p->id }}">Alasan Pembatalan</label>
+                            <textarea id="alasanPembatalan{{ $p->id }}" name="alasan_pembatalan" class="form-control @if($errors->has('alasan_pembatalan') && old('payment_id') == $p->id) is-invalid @endif" rows="3" maxlength="255" required>{{ old('payment_id') == $p->id ? old('alasan_pembatalan') : '' }}</textarea>
+                            @if($errors->has('alasan_pembatalan') && old('payment_id') == $p->id)
+                                <div class="invalid-feedback">{{ $errors->first('alasan_pembatalan') }}</div>
+                            @endif
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kembali</button>
+                            <button type="submit" class="btn btn-danger">Ya, Batalkan Pembayaran</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        @endforeach
+        @if($errors->has('alasan_pembatalan') && old('payment_id'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const modal = document.getElementById('modalBatalkanPembayaran{{ old('payment_id') }}');
+                if (modal) new bootstrap.Modal(modal).show();
+            });
+        </script>
+        @endif
     @endif
 
     {{-- produk yang dipesan beserta total --}}

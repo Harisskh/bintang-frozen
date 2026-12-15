@@ -13,7 +13,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class PiutangController extends Controller
 {
-    /** Daftar piutang aktif, pembayaran menunggu konfirmasi (Owner), serta riwayat konfirmasi dan penolakan. */
+    /** Daftar piutang aktif, pembayaran menunggu konfirmasi (Owner), serta riwayat konfirmasi, penolakan, dan pembatalan. */
     public function index(Request $request)
     {
         $isOwner = auth()->user()->role === 'owner';
@@ -48,8 +48,15 @@ class PiutangController extends Controller
             ? Payment::with(['salesOrder.customer', 'pengaju', 'pengonfirmasi'])->where('status_konfirmasi', 'ditolak')->latest('tanggal_konfirmasi')->paginate(10, ['*'], 'ditolak_page')
             : null;
 
+        $riwayatDibatalkan = $isOwner
+            ? Payment::with(['salesOrder.customer', 'pengaju', 'pembatalOleh'])
+                ->where('status_konfirmasi', 'dibatalkan')
+                ->latest('tanggal_dibatalkan')
+                ->paginate(10, ['*'], 'dibatalkan_page')
+            : null;
+
         return view('piutang.index', compact(
-            'receivables', 'pendingPayments', 'riwayatKonfirmasi', 'riwayatDitolak', 'totalPiutangAktif', 'jumlahPiutangAktif'
+            'receivables', 'pendingPayments', 'riwayatKonfirmasi', 'riwayatDitolak', 'riwayatDibatalkan', 'totalPiutangAktif', 'jumlahPiutangAktif'
         ));
     }
 
@@ -107,7 +114,36 @@ class PiutangController extends Controller
         return back()->with('success', 'Pembayaran berhasil dikonfirmasi.');
     }
 
-    /** Cetak kwitansi pembayaran ke PDF (Owner atau staf yang ditugaskan; yang ditolak tidak bisa dicetak). */
+    /** Owner membatalkan pembayaran yang telanjur dikonfirmasi karena kesalahan pencatatan. */
+    public function batalkanPembayaran(Request $request, Payment $payment)
+    {
+        if (auth()->user()->role !== 'owner') {
+            abort(403, 'Akses ditolak. Hanya Owner yang dapat membatalkan pembayaran.');
+        }
+
+        $data = $request->validate([
+            'alasan_pembatalan' => ['required', 'string', 'max:255'],
+        ]);
+
+        try {
+            PembayaranService::batalkan($payment, auth()->id(), $data['alasan_pembatalan']);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $salesOrder = $payment->salesOrder;
+        $nominal = number_format($payment->jumlah_bayar, 0, ',', '.');
+        ActivityLog::catat(
+            'Piutang',
+            'Batalkan Pembayaran',
+            "Membatalkan pembayaran Rp{$nominal} untuk SO {$salesOrder->nomor_so}. Alasan: {$data['alasan_pembatalan']}",
+            $payment->id
+        );
+
+        return back()->with('success', 'Pembayaran berhasil dibatalkan dan saldo piutang telah diperbarui.');
+    }
+
+    /** Cetak kwitansi pembayaran ke PDF (Owner atau staf yang ditugaskan; pembayaran ditolak/dibatalkan tidak bisa dicetak). */
     public function cetakKwitansi(Payment $payment)
     {
         $salesOrder = $payment->salesOrder;
@@ -115,8 +151,8 @@ class PiutangController extends Controller
         if (auth()->user()->role !== 'owner' && $salesOrder->assigned_to !== auth()->id()) {
             abort(403, 'Akses ditolak.');
         }
-        if ($payment->status_konfirmasi === 'ditolak') {
-            abort(403, 'Kwitansi tidak dapat dicetak untuk pembayaran yang ditolak.');
+        if (in_array($payment->status_konfirmasi, ['ditolak', 'dibatalkan'], true)) {
+            abort(403, 'Kwitansi tidak dapat dicetak untuk pembayaran yang ditolak atau dibatalkan.');
         }
 
         $payment->load(['salesOrder.customer', 'pengaju']);

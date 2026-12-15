@@ -17,10 +17,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
-// Khusus Owner: konfirmasi, laporan, log, penyesuaian stok, harga khusus, kelola pengguna
+// Khusus Owner: konfirmasi/pembatalan pembayaran, laporan, log, penyesuaian stok, harga khusus, kelola pengguna
 Route::middleware(['auth', 'role:owner'])->group(function () {
     Route::patch('/barang-masuk/{barangMasuk}/konfirmasi', [BarangMasukController::class, 'konfirmasi'])->name('barang-masuk.konfirmasi');
     Route::patch('/payments/{payment}/konfirmasi', [PiutangController::class, 'konfirmasiPembayaran'])->name('payments.konfirmasi');
+    Route::patch('/payments/{payment}/batalkan', [PiutangController::class, 'batalkanPembayaran'])->name('payments.batalkan');
 
     Route::get('/log-aktivitas', [LogAktivitasController::class, 'index'])->name('log-aktivitas.index');
     Route::get('/laporan-penjualan', [LaporanPenjualanController::class, 'index'])->name('laporan.index');

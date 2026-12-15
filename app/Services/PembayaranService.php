@@ -60,4 +60,53 @@ class PembayaranService
             ]);
         });
     }
+
+    /** Batalkan pembayaran terkonfirmasi dan hitung ulang saldo berdasarkan pembayaran lain yang sah. */
+    public static function batalkan(Payment $payment, int $dibatalkanOleh, string $alasan): void
+    {
+        DB::transaction(function () use ($payment, $dibatalkanOleh, $alasan) {
+            $paymentTerkunci = Payment::lockForUpdate()->findOrFail($payment->id);
+
+            if ($paymentTerkunci->status_konfirmasi !== 'dikonfirmasi') {
+                throw new \DomainException('Hanya pembayaran yang sudah dikonfirmasi yang dapat dibatalkan.');
+            }
+
+            $salesOrder = $paymentTerkunci->salesOrder()->lockForUpdate()->firstOrFail();
+
+            $paymentTerkunci->update([
+                'status_konfirmasi' => 'dibatalkan',
+                'dibatalkan_oleh' => $dibatalkanOleh,
+                'tanggal_dibatalkan' => now(),
+                'alasan_pembatalan' => $alasan,
+            ]);
+
+            $totalDibayar = $salesOrder->payments()
+                ->where('status_konfirmasi', 'dikonfirmasi')
+                ->sum('jumlah_bayar');
+            $saldoSisa = $salesOrder->total_harga - $totalDibayar;
+            $status = $totalDibayar <= 0
+                ? 'belum_lunas'
+                : ($saldoSisa <= 0 ? 'lunas' : 'sebagian');
+            $metodeTerakhir = $salesOrder->payments()
+                ->where('status_konfirmasi', 'dikonfirmasi')
+                ->orderByDesc('tanggal_konfirmasi')
+                ->orderByDesc('id')
+                ->value('metode_pembayaran');
+
+            $salesOrder->update([
+                'status_bayar' => $status,
+                'status_so' => $status === 'lunas'
+                    ? 'selesai'
+                    : ($salesOrder->status_so === 'selesai' ? 'diterima' : $salesOrder->status_so),
+                'metode_pembayaran' => $metodeTerakhir,
+            ]);
+
+            Receivable::updateOrCreate(['so_id' => $salesOrder->id], [
+                'customer_id' => $salesOrder->customer_id,
+                'saldo_awal' => $salesOrder->total_harga,
+                'saldo_sisa' => $saldoSisa,
+                'status_piutang' => $status,
+            ]);
+        });
+    }
 }

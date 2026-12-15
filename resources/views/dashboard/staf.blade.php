@@ -31,7 +31,7 @@
     .row-ditolak td:first-child{border-left:3px solid #DC2626}
     </style>
 
-    @php $warnaKonfirmasi = ['menunggu'=>'status-amber','dikonfirmasi'=>'status-green','ditolak'=>'status-red']; @endphp
+    @php $warnaKonfirmasi = ['menunggu'=>'status-amber','dikonfirmasi'=>'status-green','ditolak'=>'status-red','dibatalkan'=>'status-red']; @endphp
 
     {{-- kartu ringkasan: SO perlu diambil, diproses, selesai bulan ini, dan barang masuk (staf gudang) / menunggu konfirmasi (lainnya) --}}
     <div class="row g-3 mb-4">
@@ -162,6 +162,8 @@
                                 <span class="status-chip {{ $warnaKonfirmasi[$p->status_konfirmasi] }}"><span class="dot"></span>{{ ucfirst($p->status_konfirmasi) }}</span>
                                 @if($p->status_konfirmasi === 'ditolak' && $p->catatan)
                                     <div class="text-danger small mt-1">{{ $p->catatan }}</div>
+                                @elseif($p->status_konfirmasi === 'dibatalkan' && $p->alasan_pembatalan)
+                                    <div class="text-danger small mt-1">Dibatalkan: {{ $p->alasan_pembatalan }}</div>
                                 @endif
                             </td>
                         </tr>

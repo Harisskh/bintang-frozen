@@ -86,6 +86,13 @@ class LaporanPenjualanController extends Controller
             ? (clone $soTerhitung)->orderByDesc('tanggal_so')->get()
             : (clone $soTerhitung)->orderByDesc('tanggal_so')->paginate(10)->withQueryString();
 
-        return compact('totalPenjualan', 'jumlahSo', 'jumlahCustomerAktif', 'produkTerlaris', 'grafikHarian', 'totalPiutangAktif', 'transaksi');
+        $riwayatPembatalan = Payment::with(['salesOrder.customer', 'pengaju', 'pengonfirmasi', 'pembatalOleh'])
+            ->where('status_konfirmasi', 'dibatalkan')
+            ->whereDate('tanggal_dibatalkan', '>=', $dari)
+            ->whereDate('tanggal_dibatalkan', '<=', $sampai)
+            ->orderBy('tanggal_dibatalkan')
+            ->get();
+
+        return compact('totalPenjualan', 'jumlahSo', 'jumlahCustomerAktif', 'produkTerlaris', 'grafikHarian', 'totalPiutangAktif', 'transaksi', 'riwayatPembatalan');
     }
 }

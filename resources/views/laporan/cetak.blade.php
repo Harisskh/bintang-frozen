@@ -23,6 +23,8 @@
         table.items { width: 100%; border-collapse: collapse; margin-top: 6px; }
         table.items th, table.items td { border: 1px solid #000; padding: 5px 8px; }
         table.items th { background: #f0f0f0; text-align: left; font-size: 10.5px; }
+        table.pembatalan th, table.pembatalan td { padding: 4px; font-size: 8.5px; }
+        table.pembatalan tr { page-break-inside: avoid; }
         .text-right { text-align: right; }
         .text-center { text-align: center; }
 
@@ -64,6 +66,36 @@
             <tr><td>{{ $i + 1 }}</td><td>{{ $t->nomor_so }}</td><td>{{ $t->tanggal_so->format('d/m/Y') }}</td><td>{{ $t->customer->nama_toko }}</td><td>{{ ucfirst($t->metode_pembayaran) }}</td><td class="text-right">Rp{{ number_format($t->total_harga, 0, ',', '.') }}</td></tr>
             @empty
             <tr><td colspan="6" class="text-center">Tidak ada transaksi pada periode ini.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- riwayat pembayaran yang dibatalkan dalam periode laporan --}}
+    <div class="section-title">Riwayat Pembatalan Pembayaran</div>
+    <div class="catatan-piutang">*Berdasarkan tanggal pembatalan dalam periode laporan. Tanggal pengajuan dan konfirmasi dicantumkan sebagai riwayat.</div>
+    <table class="items pembatalan">
+        <thead>
+            <tr>
+                <th>Nomor SO / Pelanggan</th>
+                <th>Diajukan</th>
+                <th>Dikonfirmasi</th>
+                <th class="text-right">Nominal / Metode</th>
+                <th>Alasan Pembatalan</th>
+                <th>Dibatalkan Oleh / Tanggal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($riwayatPembatalan as $p)
+            <tr>
+                <td>{{ $p->salesOrder->nomor_so }}<br>{{ $p->salesOrder->customer->nama_toko }}</td>
+                <td>{{ $p->created_at->format('d/m/Y H:i') }}<br>{{ $p->pengaju->name }}</td>
+                <td>{{ $p->tanggal_konfirmasi?->format('d/m/Y H:i') ?? '-' }}<br>{{ $p->pengonfirmasi->name ?? '-' }}</td>
+                <td class="text-right">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}<br>{{ ucfirst($p->metode_pembayaran) }}</td>
+                <td>{{ $p->alasan_pembatalan }}</td>
+                <td>{{ $p->pembatalOleh->name ?? '-' }}<br>{{ $p->tanggal_dibatalkan?->format('d/m/Y H:i') ?? '-' }}</td>
+            </tr>
+            @empty
+            <tr><td colspan="6" class="text-center">Tidak ada pembatalan pembayaran pada periode ini.</td></tr>
             @endforelse
         </tbody>
     </table>

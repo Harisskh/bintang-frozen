@@ -21,6 +21,9 @@
             @if($isOwner)
                 <a href="{{ route('pengguna.index') }}" class="sidebar-link sub {{ $menuAktif('pengguna.*') }}"><i class="bi bi-person-badge"></i> Pengguna</a>
             @endif
+            @if($isOwner)
+                <a href="{{ route('pengguna.index') }}" class="sidebar-link sub {{ $menuAktif('kategori.*') }}"><i class="bi bi-tags"></i> Skripsi</a>
+            @endif
         </div>
         @endif
 
@@ -44,7 +47,7 @@
         @if($isOwner)
         <div class="sidebar-group-label" data-bs-toggle="collapse" data-bs-target="#group-laporan"><span>LAPORAN & SISTEM</span><i class="bi bi-chevron-down"></i></div>
         <div class="collapse show" id="group-laporan">
-        <a href="{{ route('laporan.index') }}" class="sidebar-link sub {{ $menuAktif('laporan.*') }}"><i class="bi bi-bar-chart"></i> Laporan Penjualan</a>            
+        <a href="{{ route('laporan.index') }}" class="sidebar-link sub {{ $menuAktif('laporan.*') }}"><i class="bi bi-bar-chart"></i> Laporan Penjualan</a>
         <a href="{{ route('log-aktivitas.index') }}" class="sidebar-link sub {{ $menuAktif('log-aktivitas.*') }}"><i class="bi bi-journal-text"></i> Log Aktivitas</a>
         </div>
         @endif

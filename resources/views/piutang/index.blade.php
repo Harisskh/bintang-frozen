@@ -13,6 +13,7 @@
     .status-amber{background:#FEF3E2;color:#B45309} .status-amber .dot{background:#D97706}
     .status-green{background:#E7F6EC;color:#15803D} .status-green .dot{background:#16A34A}
     .status-red{background:#FDECEC;color:#B91C1C} .status-red .dot{background:#DC2626}
+    .status-gray{background:#F1F5F9;color:#475569} .status-gray .dot{background:#94A3B8}
 
     .btn-detail{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;font-size:13px;font-weight:600;color:#1f638b;background:#EAF3F8;border:1px solid #CFE3EE;border-radius:8px;text-decoration:none;transition:background .15s ease,color .15s ease,border-color .15s ease}
     .btn-detail:hover{background:#1f638b;color:#fff;border-color:#1f638b}
@@ -57,7 +58,7 @@
     {{-- $isOwner: pembeda tampilan Owner (konfirmasi/tolak pembayaran, riwayat ditolak); $warnaStatus: warna chip per status --}}
     @php
         $isOwner = auth()->user()->role === 'owner';
-        $warnaStatus = ['belum_lunas'=>'status-red','sebagian'=>'status-amber','lunas'=>'status-green','menunggu'=>'status-amber','dikonfirmasi'=>'status-green','ditolak'=>'status-red'];
+        $warnaStatus = ['belum_lunas'=>'status-red','sebagian'=>'status-amber','lunas'=>'status-green','menunggu'=>'status-amber','dikonfirmasi'=>'status-green','ditolak'=>'status-red','dibatalkan'=>'status-gray'];
     @endphp
 
     {{-- kartu ringkasan piutang aktif --}}
@@ -384,6 +385,61 @@
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
                 <span class="text-muted small">Menampilkan {{ $riwayatDitolak->firstItem() ?? 0 }}-{{ $riwayatDitolak->lastItem() ?? 0 }} dari {{ $riwayatDitolak->total() }} pembayaran</span>
                 {{ $riwayatDitolak->links() }}
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Owner: riwayat pembatalan pembayaran untuk audit kesalahan konfirmasi --}}
+    @if($isOwner)
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pt-3"><h5 class="fw-bold mb-0" style="color:#0D3D5E;">Riwayat Pembatalan Pembayaran</h5></div>
+        <div class="card-body pc-body">
+            <div class="d-md-none">
+                @forelse($riwayatDibatalkan as $p)
+                <div class="pcard">
+                    <div class="pcard-head">
+                        <a href="{{ route('sales-order.show', $p->salesOrder) }}" class="so-tag" target="_blank">{{ $p->salesOrder->nomor_so }}</a>
+                        <span class="pcard-amount">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="pcard-customer">{{ $p->salesOrder->customer->nama_toko }}</div>
+                    <div class="pcard-meta">
+                        <span><i class="bi bi-person"></i>{{ $p->pengaju->name }}</span>
+                        <span><i class="bi bi-x-circle"></i>{{ $p->pembatalOleh->name ?? '-' }} &middot; {{ $p->tanggal_dibatalkan?->format('d M Y H:i') ?? '-' }}</span>
+                    </div>
+                    <div class="pcard-note"><b>Alasan Pembatalan</b>{{ $p->alasan_pembatalan }}</div>
+                </div>
+                @empty
+                <div class="text-center text-muted small py-4">Belum ada pembayaran yang dibatalkan.</div>
+                @endforelse
+            </div>
+
+            <div class="table-responsive d-none d-md-block">
+                <table class="table table-modern align-middle mb-0">
+                    <thead>
+                        <tr><th class="table-row-number">No.</th><th>Nomor SO</th><th>Pelanggan</th><th>Diajukan Oleh</th><th class="text-end">Nominal</th><th>Alasan Pembatalan</th><th>Dibatalkan Oleh</th><th>Tanggal</th></tr>
+                    </thead>
+                    <tbody>
+                        @forelse($riwayatDibatalkan as $p)
+                        <tr>
+                            <td class="table-row-number">{{ $riwayatDibatalkan->firstItem() + $loop->index }}</td>
+                            <td><a href="{{ route('sales-order.show', $p->salesOrder) }}" class="so-tag" target="_blank">{{ $p->salesOrder->nomor_so }}</a></td>
+                            <td>{{ $p->salesOrder->customer->nama_toko }}</td>
+                            <td>{{ $p->pengaju->name }}</td>
+                            <td class="text-end fw-semibold">Rp{{ number_format($p->jumlah_bayar, 0, ',', '.') }}</td>
+                            <td class="text-danger small">{{ $p->alasan_pembatalan }}</td>
+                            <td>{{ $p->pembatalOleh->name ?? '-' }}</td>
+                            <td>{{ $p->tanggal_dibatalkan?->format('d M Y H:i') ?? '-' }}</td>
+                        </tr>
+                        @empty
+                        <tr><td colspan="8" class="text-center text-muted py-5">Belum ada pembayaran yang dibatalkan.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
+                <span class="text-muted small">Menampilkan {{ $riwayatDibatalkan->firstItem() ?? 0 }}-{{ $riwayatDibatalkan->lastItem() ?? 0 }} dari {{ $riwayatDibatalkan->total() }} pembayaran</span>
+                {{ $riwayatDibatalkan->links() }}
             </div>
         </div>
     </div>
